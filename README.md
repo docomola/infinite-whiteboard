@@ -90,16 +90,18 @@ docker run -d --name infinite-whiteboard \
   ghcr.io/docomola/infinite-whiteboard:latest
 
 # 玩客云 / iStoreOS：固件缺 veth 模块，bridge 网络会报
-# "failed to add veth pair: operation not supported"，必须用 host 网络
+# "failed to add veth pair: operation not supported"，必须用 host 网络；
+# 而且 80 端口通常被 uhttpd（LuCI）占着，用 PORT 换个端口即可
 docker run -d --name infinite-whiteboard \
-  --network host --restart unless-stopped \
+  --network host -e PORT=5000 --restart unless-stopped \
   ghcr.io/docomola/infinite-whiteboard:latest
-# 访问 http://<设备IP>:80
+# 访问 http://<设备IP>:5000
 ```
 
 - 标签：`latest`、`arm32`、`sha-<7位提交号>`、`YYYYMMDD`
 - ARM 设备 `docker pull` 会自动选中 arm/v7 变体，不需要 `--platform`
-- 镜像内 nginx 监听 **80**，已开 gzip；健康检查打 `127.0.0.1:80`，用 host 网络时保持默认即可，不要加 `--no-healthcheck`
+- 端口由 `PORT` 环境变量控制（默认 80），健康检查会自动跟着走，host 网络下不用再 `--no-healthcheck`，也不用挂 nginx 配置
+- 已开 gzip，静态资源带 hash 的走一年长缓存
 - arm/v7 镜像压缩后约 45 MB（nginx alpine 基础层 + 前端产物）
 
 ### 自己构建镜像
@@ -112,7 +114,7 @@ NODE_OPTIONS=--max-old-space-size=4096 pnpm build:app:docker
 
 rm -rf .tmp-img && mkdir -p .tmp-img/html
 cp -r excalidraw-app/build/. .tmp-img/html/
-cp docker/gzip.conf .tmp-img/
+cp docker/gzip.conf docker/default.conf.template .tmp-img/
 
 docker buildx build --platform linux/arm/v7 \
   -f docker/Dockerfile.arm32 -t infinite-whiteboard:arm32 .tmp-img

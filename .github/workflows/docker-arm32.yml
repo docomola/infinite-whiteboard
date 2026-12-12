@@ -86,6 +86,8 @@ jobs:
       - name: 组装构建上下文
         run: |
           cp docker/gzip.conf staging/gzip.conf
+          cp docker/default.conf.template staging/default.conf.template
+          ls -la staging | head -6
           ls -la staging/html | head -5
 
       - uses: docker/setup-buildx-action@v3
