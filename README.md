@@ -1,5 +1,7 @@
 # 无限白板
 
+[![docker-arm32](https://github.com/docomola/infinite-whiteboard/actions/workflows/docker-arm32.yml/badge.svg)](https://github.com/docomola/infinite-whiteboard/actions/workflows/docker-arm32.yml)
+
 > 一块可以随手画、也能直接丢给 AI 看的无限画布。
 
 无限白板是 [Excalidraw](https://github.com/excalidraw/excalidraw) 的**非官方中文定制分支**：在保留上游全部绘制能力的基础上，改了主题配色、工具栏与面板交互，并加了两个中文字体和"画完还能改比例"的编辑能力。
@@ -72,9 +74,57 @@ NODE_OPTIONS=--max-old-space-size=4096 pnpm build:app:docker
 # 产物在 excalidraw-app/build，可用任意静态服务器托管
 ```
 
-## 部署
+## Docker 镜像（arm32 / amd64）
 
-仓库保留了上游的 [Dockerfile](Dockerfile) 与 [docker-compose.yml](docker-compose.yml)，`docker compose up -d --build` 即可自建。本项目的实际部署目标是 armv7 的 ARM 小主机（玩客云 / iStoreOS）；若设备缺少 `veth` 内核模块，请改用 `--network host` 并自行覆盖 nginx 监听端口。
+GitHub Actions 已经把多架构镜像推到 GHCR，**公开可直接拉取**：
+
+| 平台 | 用途 |
+|---|---|
+| `linux/arm/v7` | 玩客云、iStoreOS/OpenWrt、树莓派 32 位系统等 ARMv7 设备 |
+| `linux/amd64` | 普通 x86 服务器、本机预览 |
+
+```bash
+# 普通机器（宿主 5000 端口 -> 容器 80）
+docker run -d --name infinite-whiteboard \
+  -p 5000:80 --restart unless-stopped \
+  ghcr.io/docomola/infinite-whiteboard:latest
+
+# 玩客云 / iStoreOS：固件缺 veth 模块，bridge 网络会报
+# "failed to add veth pair: operation not supported"，必须用 host 网络
+docker run -d --name infinite-whiteboard \
+  --network host --restart unless-stopped \
+  ghcr.io/docomola/infinite-whiteboard:latest
+# 访问 http://<设备IP>:80
+```
+
+- 标签：`latest`、`arm32`、`sha-<7位提交号>`、`YYYYMMDD`
+- ARM 设备 `docker pull` 会自动选中 arm/v7 变体，不需要 `--platform`
+- 镜像内 nginx 监听 **80**，已开 gzip；健康检查打 `127.0.0.1:80`，用 host 网络时保持默认即可，不要加 `--no-healthcheck`
+- arm/v7 镜像压缩后约 45 MB（nginx alpine 基础层 + 前端产物）
+
+### 自己构建镜像
+
+**推荐：先构建静态产物，再只做 COPY**（秒级完成，不需要 QEMU 模拟）
+
+```bash
+pnpm install --frozen-lockfile
+NODE_OPTIONS=--max-old-space-size=4096 pnpm build:app:docker
+
+rm -rf .tmp-img && mkdir -p .tmp-img/html
+cp -r excalidraw-app/build/. .tmp-img/html/
+cp docker/gzip.conf .tmp-img/
+
+docker buildx build --platform linux/arm/v7 \
+  -f docker/Dockerfile.arm32 -t infinite-whiteboard:arm32 .tmp-img
+```
+
+也可以直接用上游的 [Dockerfile](Dockerfile) 全量构建（在容器里跑 `pnpm install` + `vite build`，arm 上需要 QEMU 且很慢，容易 OOM）：
+
+```bash
+docker buildx build --platform linux/arm/v7 -t infinite-whiteboard:arm32 .
+```
+
+CI 配置见 [.github/workflows/docker-arm32.yml](.github/workflows/docker-arm32.yml)，`workflow_dispatch` 或向 `main` 推送相关目录即可重新出镜像。
 
 ## 适合谁来用
 
