@@ -1,0 +1,26 @@
+# arm32 / amd64 镜像用的 Dockerfile
+#
+# 设计取舍：前端产物（vite build）与 CPU 架构无关，所以先在 amd64 runner 上原生构建静态文件，
+# 再用这个只做 COPY 的 Dockerfile 打成 arm/v7 镜像。
+# 好处是**完全不需要 QEMU 模拟**，构建 10 秒级完成，也不会出现 arm 上跑 node/vite 被 OOM 的问题。
+#
+# 构建上下文要求（staging 目录）：
+#   staging/html/        <- excalidraw-app/build 的内容
+#   staging/gzip.conf    <- docker/gzip.conf
+#
+# 本地构建示例：
+#   pnpm build:app:docker
+#   rm -rf .tmp-img && mkdir -p .tmp-img/html
+#   cp -r excalidraw-app/build/. .tmp-img/html/
+#   cp docker/gzip.conf .tmp-img/
+#   docker buildx build --platform linux/arm/v7 -f docker/Dockerfile.arm32 -t infinite-whiteboard:arm32 .tmp-img
+
+FROM nginx:stable-alpine
+
+COPY html/ /usr/share/nginx/html/
+COPY gzip.conf /etc/nginx/conf.d/zz-gzip.conf
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
