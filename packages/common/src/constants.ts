@@ -154,7 +154,9 @@ export const FONT_FAMILY = {
   "Liberation Sans": 9,
   Assistant: 10,
   // 定制：中文字体（id 一旦写入文档就不再变更）
-  "思源黑体": 11,
+  // id 11 原为「思源黑体」，现改为默认字体「鸿蒙黑体」（HarmonyOS Sans SC），
+  // 沿用同一 id 让已保存的文档自动切换到鸿蒙黑体。
+  "鸿蒙黑体": 11,
   "小赖手写": 12,
 };
 
@@ -398,7 +400,8 @@ export const STICKY_NOTE_SHADOW_OFFSET = 3;
 export const STICKY_NOTE_SHADOW_OPACITY = 0.16;
 export const STICKY_NOTE_EDGE_SHADOW_WIDTH = 0.5;
 export const STICKY_NOTE_EDGE_SHADOW_OPACITY = 0.08;
-export const DEFAULT_FONT_FAMILY = FONT_FAMILY.Excalifont;
+// 定制：默认字体由 Excalifont（手绘）改为鸿蒙黑体（HarmonyOS Sans SC Regular）
+export const DEFAULT_FONT_FAMILY = FONT_FAMILY["鸿蒙黑体"];
 /** number of slots in the font-picker top-picks strip — pick customization
  * (replace / reorder) preserves it. Must equal `DEFAULT_FONTS.length` in
  * `packages/excalidraw/components/FontPicker/FontPicker.tsx` (enforced by

@@ -156,3 +156,630 @@
     --plus-banner-subtitle: #8f8cc4;
   }
 }
+
+/* 定制：左侧汉堡主菜单已整合进顶部菜单栏，隐藏 Excalidraw 默认主菜单触发按钮 */
+.excalidraw .main-menu-trigger {
+  display: none !important;
+}
+
+.excalidraw .exc-region-top-left-content .dropdown-menu-event-wrapper:has(
+    > .main-menu-trigger
+  ),
+.excalidraw .exc-region-item--rigid:has(> .dropdown-menu-event-wrapper > .main-menu-trigger) {
+  display: none !important;
+}
+
+/* 定制：左侧竖向工具栏 + 右侧属性面板（原上方工具栏 / 原左侧面板） */
+.excalidraw {
+  .wb-left-toolbar {
+    flex: 0 1 auto;
+    align-self: flex-start;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: visible;
+    scrollbar-width: none;
+    pointer-events: none;
+
+    > * {
+      pointer-events: var(--ui-pointerEvents);
+    }
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .App-toolbar-container {
+      margin: 0;
+    }
+
+    .App-toolbar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: auto;
+      padding: 4px 2px;
+      gap: 2px;
+    }
+
+    .App-toolbar > .Stack_horizontal {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    /* 定制：左侧工具栏分成两竖列（靠边缘列 = 不常用工具，内侧列 = 常用工具） */
+    .wb-toolbar-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .App-toolbar__divider {
+      width: 1.5rem;
+      height: 1px;
+      margin: 3px 0 !important;
+    }
+
+    .HintViewer {
+      display: none;
+    }
+  }
+
+  // 定制：右侧属性面板吸附到顶栏——贴顶栏下沿、贴右边缘、占满画布高度，滚动条隐藏
+  .exc-region-center-right.wb-right-dock-region {
+    position: absolute !important;
+    top: -16px;
+    right: -16px;
+    bottom: -16px;
+    left: auto;
+    width: 226px;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    place-content: normal !important;
+    align-items: stretch;
+    justify-content: flex-end;
+    contain: none !important;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .wb-right-dock {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-end;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    pointer-events: none;
+
+    > * {
+      pointer-events: none;
+    }
+  }
+
+  .wb-right-dock__panels {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    background-color: var(--island-bg-color);
+    border-left: 1px solid var(--default-border-color);
+    pointer-events: auto;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    &:empty {
+      display: none;
+      pointer-events: none;
+    }
+
+    // 面板内容不参与 flex 压缩；内容超高时整列可滚动但滚动条不可见
+    > * {
+      flex: 0 0 auto;
+      pointer-events: auto;
+    }
+
+    .selected-shape-actions-container {
+      width: 100%;
+      max-height: none;
+
+      > section {
+        width: 100%;
+        min-height: 0;
+      }
+
+      .App-menu__left {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        box-sizing: border-box;
+        padding: 14px 12px 18px;
+        border-radius: 0;
+        box-shadow: none;
+        background-color: transparent;
+      }
+    }
+
+    .wb-right-dock__stats {
+      box-sizing: border-box;
+      padding: 0 12px 16px;
+    }
+
+    .selected-shape-actions {
+      padding-bottom: 0;
+    }
+  }
+
+  // 定制：颜色面板头部——描边 / 背景页签（选中为白色反色 UI，不再用绿色）+ 独立「取色盘」按钮
+  .wb-color-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+
+  .wb-color-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wb-color-tab {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--default-border-color);
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-secondary-color, var(--text-primary-color));
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      background-color: var(--button-hover-bg, var(--color-surface-high));
+      color: var(--text-primary-color);
+    }
+
+    // 选中态反色 UI（浅色主题：深色底 + 白字；深色主题：白底 + 深色字）
+    &.is-active {
+      border-color: #1b1b1f;
+      background-color: #1b1b1f;
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+
+  &.theme--dark .wb-color-tab.is-active {
+    border-color: #ffffff;
+    background-color: #ffffff;
+    color: #16161a;
+  }
+
+  .wb-color-only {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    height: 28px;
+    padding: 0 2px;
+    box-sizing: border-box;
+    color: var(--text-secondary-color, var(--text-primary-color));
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .wb-color-wheel-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--default-border-color);
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary-color);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+
+    svg {
+      display: block;
+      flex: 0 0 auto;
+      width: 13px;
+      height: 13px;
+    }
+
+    &:hover {
+      background-color: var(--button-hover-bg, var(--color-surface-high));
+    }
+
+    &.is-active {
+      border-color: var(--text-primary-color);
+      background-color: var(--color-surface-high);
+    }
+  }
+
+  // 定制：内嵌颜色面板顶部的当前取色色块 + 十六进制输入（去掉「十六进制值」标题）
+  .wb-color-hex-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wb-color-current-swatch {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    box-sizing: border-box;
+    border: 1px solid var(--default-border-color);
+    border-radius: 8px;
+    background-color: var(--island-bg-color);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+    &.is-transparent {
+      background-color: #ffffff;
+      background-image: linear-gradient(
+          45deg,
+          #d9d9de 25%,
+          transparent 25%,
+          transparent 75%,
+          #d9d9de 75%
+        ),
+        linear-gradient(
+          45deg,
+          #d9d9de 25%,
+          transparent 25%,
+          transparent 75%,
+          #d9d9de 75%
+        );
+      background-size: 8px 8px;
+      background-position: 0 0, 4px 4px;
+    }
+  }
+
+  .wb-color-hex-row .color-picker__input-label-container {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wb-color-hex-row .color-picker__input-label {
+    width: 100%;
+    margin: 0;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .wb-color-hex-row .color-picker__input-hash {
+    padding: 0;
+  }
+
+  .wb-color-hex-row .color-picker-input {
+    font-size: 13px;
+  }
+
+  // 定制：独立「专业取色盘」面板——顶部吸附顶栏下方、右侧紧贴属性栏左侧，高度按内容自适应（不铺满全高）
+  .wb-color-wheel-panel {
+    position: absolute;
+    top: 0;
+    right: 226px;
+    bottom: auto;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 288px;
+    max-height: calc(100% - 12px);
+    height: auto;
+    overflow-y: auto;
+    scrollbar-width: none;
+    box-sizing: border-box;
+    padding: 12px 16px 16px;
+    background-color: var(--island-bg-color);
+    border-left: 1px solid var(--default-border-color);
+    border-bottom: 1px solid var(--default-border-color);
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.3);
+    color: var(--text-primary-color);
+    user-select: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .wb-color-wheel-panel__head,
+    .wb-color-wheel-panel__stage,
+    .wb-color-wheel-panel__hex {
+      flex: 0 0 auto;
+    }
+  }
+
+  .wb-color-wheel-panel__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 24px;
+  }
+
+  .wb-color-wheel-panel__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary-color);
+  }
+
+  .wb-color-wheel-panel__target {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary-color, var(--text-primary-color));
+    font-size: 11px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.7;
+  }
+
+  .wb-color-wheel-panel__close {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary-color);
+    cursor: pointer;
+
+    svg {
+      display: block;
+    }
+
+    &:hover {
+      background-color: var(--button-hover-bg, var(--color-surface-high));
+    }
+  }
+
+  .wb-color-wheel-panel__stage {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+
+    .wb-color-wheel {
+      width: 100%;
+      max-width: 252px;
+      margin: 0 auto;
+    }
+
+    .wb-color-wheel__stage {
+      width: 100%;
+      max-width: 252px;
+    }
+  }
+
+  .wb-color-wheel-panel__hex {
+    margin-top: 2px;
+  }
+
+  // 定制：描边宽度 / 边框样式 / 线条风格 / 边角 —— 四个样式组压成同一行的下拉选择器（按钮下方文字标明）
+  .wb-style-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wb-style-dd {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .wb-style-dd__label {
+    display: block;
+    width: 100%;
+    color: var(--text-primary-color);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 0.85;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .wb-style-dd__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 100%;
+    height: 30px;
+    padding: 0 1px;
+    box-sizing: border-box;
+    border: 1px solid var(--button-border, var(--default-border-color));
+    border-radius: var(--border-radius-lg);
+    background-color: var(--button-bg, var(--island-bg-color));
+    color: var(--button-color, var(--text-primary-color));
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--button-hover-bg, var(--color-surface-high));
+    }
+
+    &[data-state="open"] {
+      border-color: var(--color-primary);
+    }
+
+    &.is-mixed .wb-style-dd__icon {
+      opacity: 0.45;
+    }
+  }
+
+  .wb-style-dd__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+
+    svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .wb-style-dd__caret {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    opacity: 0.65;
+  }
+
+  // 下拉菜单（portal 到 .excalidraw 容器内，带主题变量）
+  .wb-style-menu {
+    z-index: var(--zIndex-ui-styles-popup, 100);
+    min-width: 132px;
+    box-sizing: border-box;
+    padding: 4px;
+    border: 1px solid var(--default-border-color);
+    border-radius: var(--border-radius-lg);
+    background-color: var(--island-bg-color);
+    box-shadow: var(--shadow-island);
+    color: var(--text-primary-color);
+  }
+
+  .wb-style-menu__title {
+    padding: 2px 8px 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-primary-color);
+    opacity: 0.65;
+  }
+
+  .wb-style-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: var(--border-radius-md, 6px);
+    background: transparent;
+    color: var(--text-primary-color);
+    font-size: 12px;
+    line-height: 1;
+    text-align: left;
+    cursor: pointer;
+
+    svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      background-color: var(--button-hover-bg, var(--color-surface-high));
+    }
+
+    &.is-active {
+      background-color: var(--color-primary);
+      color: #fff;
+    }
+  }
+
+  .wb-style-menu__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  .wb-style-menu__text {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+
+  .wb-style-menu__check {
+    flex: 0 0 auto;
+  }
+
+  .wb-toolbar__library {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .sidebar-trigger__label-element {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .sidebar-trigger.default-sidebar-trigger {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      justify-content: center;
+      border-radius: var(--border-radius-lg);
+      background-color: transparent;
+      box-shadow: none;
+
+      &:hover {
+        background-color: var(--button-hover-bg);
+      }
+    }
+  }
+}

@@ -103,6 +103,7 @@ const strokeGrid = (
   width: number,
   height: number,
   scale: number,
+  gridType: "lines" | "dots" = "lines",
 ) => {
   const offsetX = (scrollX % gridSize) - gridSize;
   const offsetY = (scrollY % gridSize) - gridSize;
@@ -140,6 +141,33 @@ const strokeGrid = (
   };
 
   context.save();
+
+  // 定制：网点模式——在网格交点画圆点（网格吸附仍由 gridModeEnabled 控制）
+  if (gridType === "dots") {
+    if (actualGridSize < 8) {
+      context.restore();
+      return;
+    }
+    const radius = Math.max(1.2 / zoom.value, 1.2 / devicePixels);
+    context.globalAlpha = theme === THEME.DARK ? 0.225 : 0.275;
+    context.fillStyle = theme === THEME.DARK ? "#adb5bd" : "#868e96";
+    context.beginPath();
+    for (let x = offsetX; x < offsetX + width + gridSize * 2; x += gridSize) {
+      const px = Math.round(x * devicePixels) / devicePixels;
+      for (
+        let y = offsetY;
+        y < offsetY + height + gridSize * 2;
+        y += gridSize
+      ) {
+        const py = Math.round(y * devicePixels) / devicePixels;
+        context.moveTo(px + radius, py);
+        context.arc(px, py, radius, 0, Math.PI * 2);
+      }
+    }
+    context.fill();
+    context.restore();
+    return;
+  }
 
   // 定制：暗色主题下网格线降到 16% 透明度，亮色保持原样
   context.globalAlpha = theme === THEME.DARK ? 0.16 : 1;
@@ -385,6 +413,7 @@ const _renderStaticScene = ({
       normalizedWidth / appState.zoom.value,
       normalizedHeight / appState.zoom.value,
       scale,
+      renderConfig.gridType ?? appState.gridType ?? "lines",
     );
   }
 

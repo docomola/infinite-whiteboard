@@ -85,6 +85,7 @@ const ColorPickerPopupContent = ({
   appState,
   excludedColors,
   onResetTopPicks,
+  inline = false,
 }: Pick<
   ColorPickerProps,
   | "type"
@@ -100,6 +101,8 @@ const ColorPickerPopupContent = ({
   getOpenPopup: () => AppState["openPopup"];
   /** present only while the top picks are customized */
   onResetTopPicks?: () => void;
+  /** 定制：直接内嵌渲染（不套 Popover），用于属性面板里的常驻颜色面板 */
+  inline?: boolean;
 }) => {
   const { container } = useExcalidrawContainer();
   const app = useApp();
@@ -110,18 +113,42 @@ const ColorPickerPopupContent = ({
 
   const [eyeDropperState, setEyeDropperState] = useAtom(activeEyeDropperAtom);
 
+  const colorInput = (
+    <ColorInput
+      color={color || ""}
+      label={label}
+      onChange={(color) => {
+        onChange(color);
+      }}
+      colorPickerType={type}
+      placeholder={t("colorPicker.color")}
+      disableAutoFocus={inline}
+    />
+  );
+
   const colorInputJSX = (
     <div>
       <PickerHeading>{t("colorPicker.hexCode")}</PickerHeading>
-      <ColorInput
-        color={color || ""}
-        label={label}
-        onChange={(color) => {
-          onChange(color);
-        }}
-        colorPickerType={type}
-        placeholder={t("colorPicker.color")}
+      {colorInput}
+    </div>
+  );
+
+  // 定制：内嵌颜色面板顶部——当前取色色块 + 十六进制输入（不显示「十六进制值」标题）
+  const inlineLeadingJSX = (
+    <div className="wb-color-hex-row" data-testid="wb-color-hex-row">
+      <span
+        className={clsx("wb-color-current-swatch", {
+          "is-transparent": !color || color === "transparent",
+        })}
+        data-testid="wb-color-current-swatch"
+        style={
+          color && color !== "transparent"
+            ? { backgroundColor: color }
+            : undefined
+        }
+        title={color && color !== "transparent" ? color : t("colors.transparent")}
       />
+      {colorInput}
     </div>
   );
 
@@ -130,6 +157,83 @@ const ColorPickerPopupContent = ({
   const focusPickerContent = () => {
     colorPickerContentRef.current?.focus();
   };
+
+  const content = palette ? (
+    <Picker
+      ref={colorPickerContentRef}
+      palette={palette}
+      excludedColors={excludedColors}
+      onResetTopPicks={onResetTopPicks}
+      color={color}
+      theme={appState.theme}
+      onChange={(changedColor) => {
+        // Save caret position before color change if editing text
+        const savedSelection = appState.editingTextElement
+          ? saveCaretPosition(app.ownerDocument)
+          : null;
+
+        onChange(changedColor);
+
+        // Restore caret position after color change if editing text
+        if (appState.editingTextElement && savedSelection) {
+          restoreCaretPosition(savedSelection, app.ownerDocument);
+        }
+      }}
+      onEyeDropperToggle={(force) => {
+        setEyeDropperState((state) => {
+          if (force) {
+            state = state || {
+              keepOpenOnAlt: true,
+              onSelect: onChange,
+              colorPickerType: type,
+            };
+            state.keepOpenOnAlt = true;
+            return state;
+          }
+
+          return force === false || state
+            ? null
+            : {
+                keepOpenOnAlt: false,
+                onSelect: onChange,
+                colorPickerType: type,
+              };
+        });
+      }}
+      onEscape={(event) => {
+        if (eyeDropperState) {
+          setEyeDropperState(null);
+        } else {
+          // close explicitly on Escape
+          updateData({ openPopup: null });
+        }
+      }}
+      type={type}
+      elements={elements}
+      updateData={updateData}
+      showTitle={isCompactMode}
+      showHotKey={!isMobileMode}
+      autoFocus={!inline}
+      leading={inline ? inlineLeadingJSX : undefined}
+      hideColorsHeading={inline}
+    >
+      {inline ? null : colorInputJSX}
+    </Picker>
+  ) : (
+    colorInputJSX
+  );
+
+  if (inline) {
+    return (
+      <div
+        ref={colorPickerContentRef}
+        className="color-picker-inline"
+        tabIndex={-1}
+      >
+        {content}
+      </div>
+    );
+  }
 
   return (
     <PropertiesPopover
@@ -196,67 +300,7 @@ const ColorPickerPopupContent = ({
         }
       }}
     >
-      {palette ? (
-        <Picker
-          ref={colorPickerContentRef}
-          palette={palette}
-          excludedColors={excludedColors}
-          onResetTopPicks={onResetTopPicks}
-          color={color}
-          theme={appState.theme}
-          onChange={(changedColor) => {
-            // Save caret position before color change if editing text
-            const savedSelection = appState.editingTextElement
-              ? saveCaretPosition(app.ownerDocument)
-              : null;
-
-            onChange(changedColor);
-
-            // Restore caret position after color change if editing text
-            if (appState.editingTextElement && savedSelection) {
-              restoreCaretPosition(savedSelection, app.ownerDocument);
-            }
-          }}
-          onEyeDropperToggle={(force) => {
-            setEyeDropperState((state) => {
-              if (force) {
-                state = state || {
-                  keepOpenOnAlt: true,
-                  onSelect: onChange,
-                  colorPickerType: type,
-                };
-                state.keepOpenOnAlt = true;
-                return state;
-              }
-
-              return force === false || state
-                ? null
-                : {
-                    keepOpenOnAlt: false,
-                    onSelect: onChange,
-                    colorPickerType: type,
-                  };
-            });
-          }}
-          onEscape={(event) => {
-            if (eyeDropperState) {
-              setEyeDropperState(null);
-            } else {
-              // close explicitly on Escape
-              updateData({ openPopup: null });
-            }
-          }}
-          type={type}
-          elements={elements}
-          updateData={updateData}
-          showTitle={isCompactMode}
-          showHotKey={!isMobileMode}
-        >
-          {colorInputJSX}
-        </Picker>
-      ) : (
-        colorInputJSX
-      )}
+      {content}
     </PropertiesPopover>
   );
 };
@@ -331,7 +375,9 @@ const ColorPickerTrigger = ({
         dnd ? (event) => dnd.startSourceDrag(event, color) : undefined
       }
     >
-      <div className="color-picker__button-outline">{!color && slashIcon}</div>
+      <div className="color-picker__button-outline">
+        {(!color || color === "transparent") && slashIcon}
+      </div>
       {isCompactMode && color && mode === "stroke" && (
         <div className="color-picker__button-background">
           <span
@@ -549,3 +595,33 @@ const areColorPickerPropsEqual = (
 };
 
 export const ColorPicker = memo(ColorPickerComponent, areColorPickerPropsEqual);
+
+/**
+ * 定制：常驻在属性面板里的颜色面板（不弹窗）。
+ * 用法与 `ColorPicker` 一致，但只渲染取色内容本身。
+ */
+export const ColorPickerInline = ({
+  type,
+  color,
+  onChange,
+  label,
+  elements,
+  palette = COLOR_PALETTE,
+  updateData,
+  appState,
+  excludedColors,
+}: ColorPickerProps) => (
+  <ColorPickerPopupContent
+    type={type}
+    color={color}
+    onChange={onChange}
+    label={label}
+    elements={elements}
+    palette={palette}
+    excludedColors={excludedColors}
+    updateData={updateData}
+    appState={appState}
+    getOpenPopup={() => appState.openPopup}
+    inline
+  />
+);

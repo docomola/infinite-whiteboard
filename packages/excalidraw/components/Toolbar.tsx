@@ -8,8 +8,13 @@ import { useTunnels } from "../context/tunnels";
 import { TOOLBAR_FOLD_ORDER } from "../hooks/useToolbarFolding";
 import { t } from "../i18n";
 
-import { useEditorInterface, useStylesPanelMode } from "./App.context";
+import {
+  useEditorInterface,
+  useExcalidrawActionManager,
+  useStylesPanelMode,
+} from "./App.context";
 import { HintViewer } from "./HintViewer";
+import { IconButton } from "./IconButton";
 import { Island } from "./Island";
 import { LockButton } from "./LockButton";
 import { PenModeButton } from "./PenModeButton";
@@ -26,17 +31,23 @@ import {
   MagicIcon,
   mermaidLogoIcon,
   DotsIcon,
+  gridDotsIcon,
+  gridIcon,
 } from "./icons";
 import {
   ArrowToolButton,
+  AutoShapeToolButton,
+  BucketFillToolButton,
   DiamondToolButton,
   EllipseToolButton,
   EraserToolButton,
   FreedrawToolPopover,
   FreedrawToolButton,
+  FrameToolButton,
   getToolLetter,
   getToolShortcut,
   HandToolButton,
+  ImageToolButton,
   LassoToolButton,
   LineToolButton,
   RectangleToolButton,
@@ -63,6 +74,7 @@ const ExtraToolsDropdown = ({
   setAppState,
   UIOptions,
   foldedTools,
+  promotedTools = false,
 }: {
   app: AppClassProperties;
   activeTool: UIAppState["activeTool"];
@@ -70,17 +82,25 @@ const ExtraToolsDropdown = ({
   UIOptions: AppProps["UIOptions"];
   /** toolbar tools that didn't fit the toolbar, in toolbar order */
   foldedTools: readonly FoldableToolType[];
+  /**
+   * 定制：两列工具栏把 套索 / 画框 / 插入图像 / 油漆桶 / 手绘转形状 提到了外侧列，
+   * 下拉里就不再重复放这几项
+   */
+  promotedTools?: boolean;
 }) => {
   const [isExtraToolsMenuOpen, setIsExtraToolsMenuOpen] = useState(false);
   const isFullStylesPanel = useStylesPanelMode() === "full";
   const { TTDDialogTriggerTunnel } = useTunnels();
 
-  const imageToolSelected = activeTool.type === "image";
-  const frameToolSelected = activeTool.type === "frame";
-  const drawShapeToolSelected = activeTool.type === "autoshape";
+  const imageToolSelected = !promotedTools && activeTool.type === "image";
+  const frameToolSelected = !promotedTools && activeTool.type === "frame";
+  const drawShapeToolSelected =
+    !promotedTools && activeTool.type === "autoshape";
   const laserToolSelected = activeTool.type === "laser";
-  const bucketFillToolSelected = activeTool.type === "bucketfill";
+  const bucketFillToolSelected =
+    !promotedTools && activeTool.type === "bucketfill";
   const lassoToolSelected =
+    !promotedTools &&
     isFullStylesPanel &&
     activeTool.type === "lasso" &&
     app.state.preferredSelectionTool.type !== "lasso";
@@ -154,7 +174,7 @@ const ExtraToolsDropdown = ({
           </DropdownMenu.Item>
         ))}
         {foldedTools.length > 0 && <DropdownMenu.Separator />}
-        {UIOptions.tools?.image !== false && (
+        {!promotedTools && UIOptions.tools?.image !== false && (
           <DropdownMenu.Item
             onSelect={() => app.setActiveTool({ type: "image" })}
             icon={ImageIcon}
@@ -166,16 +186,18 @@ const ExtraToolsDropdown = ({
             {t("toolBar.image")}
           </DropdownMenu.Item>
         )}
-        <DropdownMenu.Item
-          onSelect={() => app.setActiveTool({ type: "frame" })}
-          icon={frameToolIcon}
-          shortcut={KEYS.F.toLocaleUpperCase()}
-          data-testid="toolbar-frame"
-          selected={frameToolSelected}
-          disabled={isToolButtonDisabled(app, "frame")}
-        >
-          {t("toolBar.frame")}
-        </DropdownMenu.Item>
+        {!promotedTools && (
+          <DropdownMenu.Item
+            onSelect={() => app.setActiveTool({ type: "frame" })}
+            icon={frameToolIcon}
+            shortcut={KEYS.F.toLocaleUpperCase()}
+            data-testid="toolbar-frame"
+            selected={frameToolSelected}
+            disabled={isToolButtonDisabled(app, "frame")}
+          >
+            {t("toolBar.frame")}
+          </DropdownMenu.Item>
+        )}
         <DropdownMenu.Item
           onSelect={() => app.setActiveTool({ type: "embeddable" })}
           icon={EmbedIcon}
@@ -185,16 +207,18 @@ const ExtraToolsDropdown = ({
         >
           {t("toolBar.embeddable")}
         </DropdownMenu.Item>
-        <DropdownMenu.Item
-          onSelect={() => app.setActiveTool({ type: "autoshape" })}
-          icon={drawShapeToolIcon}
-          shortcut={getToolShortcut("autoshape")}
-          data-testid="toolbar-autoshape"
-          selected={drawShapeToolSelected}
-          disabled={isToolButtonDisabled(app, "autoshape")}
-        >
-          {t("toolBar.autoshape")}
-        </DropdownMenu.Item>
+        {!promotedTools && (
+          <DropdownMenu.Item
+            onSelect={() => app.setActiveTool({ type: "autoshape" })}
+            icon={drawShapeToolIcon}
+            shortcut={getToolShortcut("autoshape")}
+            data-testid="toolbar-autoshape"
+            selected={drawShapeToolSelected}
+            disabled={isToolButtonDisabled(app, "autoshape")}
+          >
+            {t("toolBar.autoshape")}
+          </DropdownMenu.Item>
+        )}
         <DropdownMenu.Item
           onSelect={() => app.setActiveTool({ type: "laser" })}
           icon={laserPointerToolIcon}
@@ -205,17 +229,19 @@ const ExtraToolsDropdown = ({
         >
           {t("toolBar.laser")}
         </DropdownMenu.Item>
-        <DropdownMenu.Item
-          onSelect={() => app.setActiveTool({ type: "bucketfill" })}
-          icon={bucketFillIcon}
-          data-testid="toolbar-bucketfill"
-          selected={bucketFillToolSelected}
-          shortcut={KEYS.B.toLocaleUpperCase()}
-          disabled={isToolButtonDisabled(app, "bucketfill")}
-        >
-          {t("toolBar.bucketfill")}
-        </DropdownMenu.Item>
-        {isFullStylesPanel && (
+        {!promotedTools && (
+          <DropdownMenu.Item
+            onSelect={() => app.setActiveTool({ type: "bucketfill" })}
+            icon={bucketFillIcon}
+            data-testid="toolbar-bucketfill"
+            selected={bucketFillToolSelected}
+            shortcut={KEYS.B.toLocaleUpperCase()}
+            disabled={isToolButtonDisabled(app, "bucketfill")}
+          >
+            {t("toolBar.bucketfill")}
+          </DropdownMenu.Item>
+        )}
+        {isFullStylesPanel && !promotedTools && (
           <DropdownMenu.Item
             onSelect={() => app.setActiveTool({ type: "lasso" })}
             icon={LassoIcon}
@@ -263,6 +289,8 @@ export const Toolbar = ({
   onLockToggle,
   heading,
   foldedCount = 0,
+  extraItems,
+  twoColumn = false,
 }: {
   app: AppClassProperties;
   appState: UIAppState;
@@ -276,9 +304,18 @@ export const Toolbar = ({
    * and render in the extra-tools dropdown instead (see `useToolbarFolding`)
    */
   foldedCount?: number;
+  /** 定制：追加在工具栏末尾的按钮（如素材库入口） */
+  extraItems?: React.ReactNode;
+  /**
+   * 定制：把工具栏拆成两竖列。常用工具在内侧列（靠近画布），
+   * 不常用工具 / 模式开关 / 更多 / 素材库在靠屏幕边缘一列。
+   */
+  twoColumn?: boolean;
 }) => {
   const editorInterface = useEditorInterface();
+  const actionManager = useExcalidrawActionManager();
   const isCompactStylesPanel = useStylesPanelMode() === "compact";
+  const isFullStylesPanel = useStylesPanelMode() === "full";
 
   const activeTool = appState.activeTool;
   const toolProps = { app, activeTool };
@@ -291,6 +328,147 @@ export const Toolbar = ({
     .reverse()
     .filter((type) => folded.has(type));
   const shows = (type: FoldableToolType) => !folded.has(type);
+
+  const selectionTool = isCompactStylesPanel ? (
+    <SelectionToolPopover {...toolProps} setAppState={setAppState} />
+  ) : appState.preferredSelectionTool.type === "lasso" ? (
+    <LassoToolButton {...toolProps} />
+  ) : (
+    <SelectionToolButton {...toolProps} />
+  );
+
+  const freedrawTool = shows("freedraw")
+    ? isCompactStylesPanel
+      ? <FreedrawToolPopover {...toolProps} />
+      : <FreedrawToolButton {...toolProps} />
+    : null;
+
+  const penModeButton = !isCompactStylesPanel && (
+    <PenModeButton
+      checked={appState.penMode}
+      onChange={() => onPenModeToggle(null)}
+      title={t("toolBar.penMode")}
+      penDetected={appState.penDetected}
+    />
+  );
+
+  const lockButton = app.props.activeTool == null && (
+    <LockButton
+      checked={appState.activeTool.locked}
+      onChange={onLockToggle}
+      title={t("toolBar.lock")}
+      // the active tool — including its lock state — is host-controlled
+      disabled={app.props.activeTool != null}
+    />
+  );
+
+  // 定制：网格按钮三态循环——网格显示（线条）→ 网点显示（点阵）→ 关闭 → 网格显示
+  const gridModeState = !appState.gridModeEnabled
+    ? "off"
+    : (app.state.gridType ?? "lines") === "dots"
+    ? "dots"
+    : "lines";
+  const gridModeLabel =
+    gridModeState === "lines"
+      ? "网格显示"
+      : gridModeState === "dots"
+      ? "网点显示"
+      : "关闭";
+  const gridNextLabel =
+    gridModeState === "lines"
+      ? "网点显示"
+      : gridModeState === "dots"
+      ? "关闭"
+      : "网格显示";
+
+  const gridButton = (
+    <IconButton
+      type="toggle"
+      icon={gridModeState === "dots" ? gridDotsIcon : gridIcon}
+      checked={appState.gridModeEnabled}
+      title={`${gridModeLabel}（点击切换为${gridNextLabel}）`}
+      aria-label={`切换网格显示：当前${gridModeLabel}`}
+      data-testid="toolbar-grid"
+      data-grid-mode={gridModeState}
+      onSelect={() => {
+        trackEvent("toolbar", "grid", "ui");
+        const nextGridType = gridModeState === "lines" ? "dots" : "lines";
+        try {
+          window.localStorage.setItem(
+            "infinite-whiteboard:grid-type",
+            nextGridType,
+          );
+        } catch {
+          // ignore storage errors
+        }
+        if (gridModeState === "lines") {
+          setAppState({ gridModeEnabled: true, gridType: "dots" });
+        } else if (gridModeState === "dots") {
+          setAppState({ gridModeEnabled: false });
+        } else {
+          setAppState({ gridModeEnabled: true, gridType: "lines" });
+        }
+      }}
+    />
+  );
+
+  const extraToolsDropdown = (
+    <ExtraToolsDropdown
+      app={app}
+      activeTool={activeTool}
+      setAppState={setAppState}
+      UIOptions={UIOptions}
+      foldedTools={foldedTools}
+      promotedTools={twoColumn}
+    />
+  );
+
+  const diamondButton = shows("diamond") ? (
+    <DiamondToolButton {...toolProps} />
+  ) : null;
+
+  // 常用工具（两列布局里的内侧列）：抓手 / 选择 / 矩形 / 菱形 / 椭圆 / 箭头 / 直线 / 画笔 / 文字 / 橡皮擦
+  const commonTools = (
+    <>
+      <HandToolButton {...toolProps} hideKeyBinding />
+      {selectionTool}
+      {shows("rectangle") && <RectangleToolButton {...toolProps} />}
+      {twoColumn && diamondButton}
+      {shows("ellipse") && <EllipseToolButton {...toolProps} />}
+      {shows("arrow") && <ArrowToolButton {...toolProps} />}
+      {shows("line") && <LineToolButton {...toolProps} />}
+      {freedrawTool}
+      {shows("text") && <TextToolButton {...toolProps} />}
+      {shows("eraser") && <EraserToolButton {...toolProps} />}
+    </>
+  );
+
+  // 定制：从「更多」提到外侧边缘列的工具：套索 / 画框 / 插入图像 / 油漆桶 / 手绘转形状
+  const promotedEdgeTools = twoColumn ? (
+    <>
+      {isFullStylesPanel && <LassoToolButton {...toolProps} hideKeyBinding />}
+      <FrameToolButton {...toolProps} />
+      {UIOptions.tools?.image !== false && <ImageToolButton {...toolProps} />}
+      <BucketFillToolButton {...toolProps} />
+      <AutoShapeToolButton {...toolProps} hideKeyBinding />
+    </>
+  ) : null;
+
+  // 不常用工具 / 模式开关 / 提升的工具 / 素材库 / 更多（靠近屏幕边缘一列）
+  // 定制：两列布局里不插入占位的分隔线，保证左右两列的图标逐行对齐；
+  // 「更多」放在最后一格，与内侧列的橡皮擦同一行
+  const uncommonTools = (
+    <>
+      {penModeButton}
+      {lockButton}
+      {!twoColumn && diamondButton}
+      {promotedEdgeTools}
+      {shows("stickynote") && <StickyNoteToolButton {...toolProps} />}
+      {gridButton}
+      {extraItems}
+      {extraToolsDropdown}
+    </>
+  );
 
   return (
     <Island
@@ -308,69 +486,47 @@ export const Toolbar = ({
         app={app}
       />
       {heading}
-      <Stack.Row gap={isCompactStylesPanel ? 0.5 : 1}>
-        {/* in compact UI the pen mode button is rendered as a separate
-            floating button below the compact actions menu */}
-        {!isCompactStylesPanel && (
-          <PenModeButton
-            checked={appState.penMode}
-            onChange={() => onPenModeToggle(null)}
-            title={t("toolBar.penMode")}
-            penDetected={appState.penDetected}
-          />
-        )}
-        {app.props.activeTool == null && (
+      <Stack.Row
+        gap={isCompactStylesPanel ? 0.5 : 1}
+        className={clsx({ "wb-toolbar-columns": twoColumn })}
+      >
+        {twoColumn ? (
           <>
-            <LockButton
-              checked={appState.activeTool.locked}
-              onChange={onLockToggle}
-              title={t("toolBar.lock")}
-              // the active tool — including its lock state — is host-controlled
-              disabled={app.props.activeTool != null}
-            />
-
+            <div
+              className="wb-toolbar-column wb-toolbar-column--edge"
+              data-testid="wb-toolbar-column-edge"
+            >
+              {uncommonTools}
+            </div>
+            <div
+              className="wb-toolbar-column wb-toolbar-column--main"
+              data-testid="wb-toolbar-column-main"
+            >
+              {commonTools}
+            </div>
+          </>
+        ) : (
+          <>
+            {penModeButton}
+            {lockButton}
+            {app.props.activeTool == null && (
+              <div
+                className="App-toolbar__divider"
+                style={{ marginRight: "0.25rem" }}
+              />
+            )}
+            {commonTools}
+            {diamondButton}
+            {shows("stickynote") && <StickyNoteToolButton {...toolProps} />}
             <div
               className="App-toolbar__divider"
-              style={{ marginRight: "0.25rem" }}
+              style={{ marginLeft: "0.25rem" }}
             />
+            {gridButton}
+            {extraToolsDropdown}
+            {extraItems}
           </>
         )}
-
-        <HandToolButton {...toolProps} hideKeyBinding />
-        {isCompactStylesPanel ? (
-          <SelectionToolPopover {...toolProps} setAppState={setAppState} />
-        ) : appState.preferredSelectionTool.type === "lasso" ? (
-          <LassoToolButton {...toolProps} />
-        ) : (
-          <SelectionToolButton {...toolProps} />
-        )}
-        {shows("rectangle") && <RectangleToolButton {...toolProps} />}
-        {shows("diamond") && <DiamondToolButton {...toolProps} />}
-        {shows("ellipse") && <EllipseToolButton {...toolProps} />}
-        {shows("arrow") && <ArrowToolButton {...toolProps} />}
-        {shows("line") && <LineToolButton {...toolProps} />}
-        {shows("freedraw") &&
-          (isCompactStylesPanel ? (
-            <FreedrawToolPopover {...toolProps} />
-          ) : (
-            <FreedrawToolButton {...toolProps} />
-          ))}
-        {shows("text") && <TextToolButton {...toolProps} />}
-        {shows("stickynote") && <StickyNoteToolButton {...toolProps} />}
-        {shows("eraser") && <EraserToolButton {...toolProps} />}
-
-        <div
-          className="App-toolbar__divider"
-          style={{ marginLeft: "0.25rem" }}
-        />
-
-        <ExtraToolsDropdown
-          app={app}
-          activeTool={activeTool}
-          setAppState={setAppState}
-          UIOptions={UIOptions}
-          foldedTools={foldedTools}
-        />
       </Stack.Row>
     </Island>
   );

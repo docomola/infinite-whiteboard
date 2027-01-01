@@ -94,7 +94,7 @@ export const ShadeList = ({
               >
                 <div className="color-picker__button-outline" />
                 {showHotKey && (
-                  <HotkeyLabel color={displayColor} keyLabel={i + 1} isShade />
+                  <HotkeyLabel color={displayColor} keyLabel="" isShade />
                 )}
               </button>
             );

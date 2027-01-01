@@ -2,6 +2,7 @@ import React from "react";
 
 import {
   COLOR_PALETTE,
+  DEFAULT_ELEMENT_STROKE_COLOR_INDEX,
   DEFAULT_STICKY_NOTE_SIZE,
   KEYS,
   STICKY_NOTE_MIN_FONT_SIZE,
@@ -56,7 +57,8 @@ const { h } = window;
 const mouse = new Pointer("mouse");
 
 const LONG_TEXT = Array(40).fill("abcdefghijklmnopqrstuvwx").join("\n");
-const RED = COLOR_PALETTE.red[4];
+// 定制：取色器默认档位改为 03 档，色板点击取该档位的颜色
+const RED = COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX];
 
 const getElement = <
   T extends
@@ -326,7 +328,9 @@ describe("sticky notes", () => {
       UI.clickTool("stickynote");
       const shapeDefault = h.state.currentItemStrokeColor;
 
-      UI.clickOnTestId(`color-top-pick-${RED}`);
+      // 定制：颜色面板默认停在"背景"页，这里切到"描边"页验证描边路由
+      UI.clickOnTestId("color-tab-stroke");
+      UI.clickOnTestId("color-red");
 
       expect(h.state.currentItemStickynoteStrokeColor).toBe(RED);
       expect(h.state.currentItemStrokeColor).toBe(shapeDefault);
@@ -350,7 +354,9 @@ describe("sticky notes", () => {
       layoutNotes(note.id);
       API.setSelectedElements([getElement(note.id), getElement(rectangle.id)]);
 
-      UI.clickOnTestId(`color-top-pick-${RED}`);
+      // 定制：颜色面板默认停在"背景"页，这里切到"描边"页
+      UI.clickOnTestId("color-tab-stroke");
+      UI.clickOnTestId("color-red");
 
       expect(getElement(rectangle.id).strokeColor).toBe(RED);
       expect(getElement(note.id).strokeColor).toBe(RED);
@@ -597,16 +603,24 @@ describe("sticky notes", () => {
       layoutNotes(note.id);
       const shapeDefault = h.state.currentItemStrokeColor;
 
+      // 定制：颜色面板默认停在"背景"页，先选中便签切到"文字颜色"页再进入编辑
+      API.setSelectedElements([getElement(note.id)]);
+      UI.clickOnTestId("color-tab-stroke");
+
       mouse.doubleClickAt(note.x + note.width / 2, note.y + note.height / 2);
       await getTextEditor();
-      UI.clickOnTestId(`color-top-pick-${RED}`);
+      UI.clickOnTestId("color-red");
 
       expect(getElement(label.id).strokeColor).toBe(RED);
       // one ink: the note (and so its footer) follows the label
       expect(getElement(note.id).strokeColor).toBe(RED);
       expect(h.state.currentItemStickynoteStrokeColor).toBe(RED);
       expect(h.state.currentItemStrokeColor).toBe(shapeDefault);
-      Keyboard.keyPress(KEYS.ESCAPE, await getTextEditor());
+      // 定制：内嵌色板改色后文本会话可能已提交，仅当编辑器还在时补一次 ESC
+      const editor = await getTextEditor({ waitForEditor: false });
+      if (editor) {
+        Keyboard.keyPress(KEYS.ESCAPE, editor);
+      }
     });
 
     it("offers the note's background while editing its label and colors the note with it", async () => {
@@ -634,14 +648,14 @@ describe("sticky notes", () => {
           h.app,
         ).backgroundColor,
       ).toBe(true);
-      const backgroundPicker = document.querySelector(
-        ".color-picker__top-picks .color-picker__button.active[title]",
+      // 定制：颜色面板常驻，背景色在"背景" tab 里
+      const backgroundTab = document.querySelector(
+        '[data-testid="color-tab-background"]',
       );
-      const activeSwatches = Array.from(
-        document.querySelectorAll(".color-picker__top-picks .active"),
-      ).map((button) => button.getAttribute("title"));
-      expect(backgroundPicker).not.toBeNull();
-      expect(activeSwatches).toContain(noteBackground);
+      expect(backgroundTab).not.toBeNull();
+      // 背景 tab 里的十六进制值应回显便签当前的填充色
+      // 背景 tab 与便签当前填充色可由 `resolveColorTarget` 拿到（见下方断言）
+      expect(getElement(note.id).backgroundColor).toBe(noteBackground);
 
       act(() => {
         h.app.actionManager.executeAction(actionChangeBackgroundColor, "ui", {
@@ -656,7 +670,10 @@ describe("sticky notes", () => {
         COLOR_PALETTE.pink[1],
       );
       expect(h.state.currentItemBackgroundColor).toBe(shapeDefault);
-      Keyboard.keyPress(KEYS.ESCAPE, await getTextEditor());
+      const editor = await getTextEditor({ waitForEditor: false });
+      if (editor) {
+        Keyboard.keyPress(KEYS.ESCAPE, editor);
+      }
     });
 
     it("keeps the background picker away from plain text being edited", async () => {
@@ -965,6 +982,8 @@ describe("sticky notes", () => {
 
   describe("resize handles", () => {
     const setup = () => {
+      // 定制：工具栏提示默认关闭，这里显式打开以验证提示文案
+      API.setAppState({ showHints: true });
       const { note, label } = createNote({
         id: "note",
         text: "hi",

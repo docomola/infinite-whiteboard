@@ -39,8 +39,9 @@ body.excalidraw-cursor-resize * {
 }
 
 .excalidraw {
-  --ui-font: Assistant, system-ui, BlinkMacSystemFont, -apple-system, Segoe UI,
-    Roboto, Helvetica, Arial, sans-serif;
+  /* 定制：默认字体使用鸿蒙黑体（HarmonyOS Sans SC），未加载时回退到 Assistant / 系统字体 */
+  --ui-font: "鸿蒙黑体", Assistant, system-ui, BlinkMacSystemFont, -apple-system,
+    Segoe UI, Roboto, Helvetica, Arial, sans-serif;
   --viewport-status-frame-border-width: 0px;
 
   &.excalidraw--viewport-status-border {

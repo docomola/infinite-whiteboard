@@ -120,13 +120,13 @@ export const FONT_METADATA: Readonly<Record<number, FontMetadata>> = {
     },
     private: true,
   },
-  // metrics 取自 Noto Sans SC Regular 的 head/hhea
-  [FONT_FAMILY["思源黑体"]]: {
+  // metrics 取自 HarmonyOS Sans SC Regular 的 head/hhea
+  [FONT_FAMILY["鸿蒙黑体"]]: {
     metrics: {
       unitsPerEm: 1000,
-      ascender: 1160,
-      descender: -288,
-      lineHeight: 1.4,
+      ascender: 928,
+      descender: -244,
+      lineHeight: 1.35,
     },
   },
   // 与 CJK 手写回退字体（Xiaolai）同一份字体文件，可直接选用

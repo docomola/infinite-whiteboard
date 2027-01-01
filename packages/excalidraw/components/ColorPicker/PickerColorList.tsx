@@ -13,7 +13,6 @@ import type { Theme } from "@excalidraw/element/types";
 import { useAtom } from "../../editor-jotai";
 import { t } from "../../i18n";
 
-import HotkeyLabel from "./HotkeyLabel";
 import {
   activeColorPickerSectionAtom,
   colorPickerHotkeyBindings,
@@ -43,7 +42,6 @@ const PickerColorList = ({
   color,
   onChange,
   activeShade,
-  showHotKey = true,
   excludedColors,
 }: PickerColorListProps) => {
   const colorObj = getColorNameAndShadeFromColor({
@@ -119,9 +117,7 @@ const PickerColorList = ({
             key={key}
           >
             <div className="color-picker__button-outline" />
-            {showHotKey && (
-              <HotkeyLabel color={displayColor} keyLabel={keybinding} />
-            )}
+            {/* 定制：色块上不再显示字母快捷键，保持画面干净（快捷键本身仍可用） */}
           </button>
         );
       })}

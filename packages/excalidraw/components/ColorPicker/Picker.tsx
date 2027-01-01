@@ -47,6 +47,12 @@ interface PickerProps {
   excludedColors?: readonly string[];
   /** present only while the top picks are customized */
   onResetTopPicks?: () => void;
+  /** 挂载时是否自动聚焦（内嵌面板里应为 false，否则会抢走输入框焦点） */
+  autoFocus?: boolean;
+  /** 定制：内嵌颜色面板顶部的前置内容（当前取色色块 + 十六进制输入） */
+  leading?: React.ReactNode;
+  /** 定制：隐藏色板网格上方的「颜色」小标题 */
+  hideColorsHeading?: boolean;
 }
 
 export const Picker = React.forwardRef(
@@ -66,6 +72,9 @@ export const Picker = React.forwardRef(
       showHotKey = true,
       excludedColors,
       onResetTopPicks,
+      autoFocus = true,
+      leading,
+      hideColorsHeading = false,
     }: PickerProps,
     ref,
   ) => {
@@ -145,8 +154,10 @@ export const Picker = React.forwardRef(
     useImperativeHandle(ref, () => pickerRef.current!);
 
     useEffect(() => {
-      pickerRef?.current?.focus();
-    }, []);
+      if (autoFocus) {
+        pickerRef?.current?.focus();
+      }
+    }, [autoFocus]);
 
     return (
       <div role="dialog" aria-modal="true" aria-label={t("labels.colorPicker")}>
@@ -179,6 +190,8 @@ export const Picker = React.forwardRef(
         >
           {title && <div className="color-picker__title">{title}</div>}
 
+          {leading}
+
           {!!customColors.length && (
             <div>
               <PickerHeading>
@@ -195,7 +208,9 @@ export const Picker = React.forwardRef(
           )}
 
           <div>
-            <PickerHeading>{t("colorPicker.colors")}</PickerHeading>
+            {!hideColorsHeading && (
+              <PickerHeading>{t("colorPicker.colors")}</PickerHeading>
+            )}
             <PickerColorList
               theme={theme}
               color={color}

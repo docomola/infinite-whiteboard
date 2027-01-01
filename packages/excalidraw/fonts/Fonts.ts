@@ -130,6 +130,19 @@ export class Fonts {
   public static isFamilyLoaded = (family: FontFamily): boolean =>
     defaultFontRegistry.isFamilyLoaded(family);
 
+  /**
+   * 把已注册的内置字体面安装到页面字体集（document.fonts），让画布之外的
+   * 普通 CSS 文本（界面顶栏 / 笔记 / 脑图等用 `font-family` 指定字体名）也能
+   * 使用它。分片带 unicode-range，只有页面实际用到的字才会下载对应分片。
+   */
+  public static installBuiltInFontFaces = (family: FontFamily): void => {
+    const registeredFont = defaultFontRegistry.registered.get(family);
+    if (!registeredFont) {
+      return;
+    }
+    defaultFontRegistry.installFontFaces(registeredFont.fontFaces);
+  };
+
   private static validateFontMetadata = (metadata: FontMetadata) => {
     const metrics = metadata?.metrics;
     if (

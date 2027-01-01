@@ -1,4 +1,6 @@
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import svgrPlugin from "vite-plugin-svgr";
@@ -8,11 +10,14 @@ import checker from "vite-plugin-checker";
 import { createHtmlPlugin } from "vite-plugin-html";
 import Sitemap from "vite-plugin-sitemap";
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
+import { createAiBridge } from "../scripts/ai-bridge/index.mjs";
 
 import { APP_ROUTES } from "./app_routes";
 import { MERMAID_CHUNKS_LIST_NAME } from "./data/cacheMermaidChunks";
 
 import type { Plugin, Rollup } from "vite";
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Collects into `lazyChunkFileNames` the chunks reachable only via a dynamic
@@ -136,6 +141,209 @@ const lazyChunksPlugin = (
   },
 });
 
+/**
+ * 无限白板：本地 dev / preview 时模拟云端文件接口，行为与生产 nginx 配置对齐：
+ *   GET    /api/files/            -> 目录索引 JSON（同 nginx autoindex_format json）
+ *   GET    /api/files/<name>      -> 读取文件
+ *   PUT    /api/files/<name>      -> 写入/覆盖文件
+ *   DELETE /api/files/<name>      -> 删除文件
+ * 文件默认存放在 `excalidraw-app/.wb-cloud`，可用 WB_CLOUD_DIR 覆盖。
+ */
+const whiteboardCloudPlugin = (): Plugin => {
+  const rootDir = configDir;
+  const cloudDir = process.env.WB_CLOUD_DIR
+    ? path.resolve(process.env.WB_CLOUD_DIR)
+    : path.resolve(rootDir, ".wb-cloud");
+  const MAX_BYTES = 100 * 1024 * 1024;
+
+  const sendJson = (res: any, status: number, body?: unknown) => {
+    res.statusCode = status;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(body === undefined ? "" : JSON.stringify(body));
+  };
+
+  const readBody = (req: any): Promise<Buffer> =>
+    new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      let total = 0;
+      req.on("data", (chunk: Buffer) => {
+        total += chunk.length;
+        if (total > MAX_BYTES) {
+          reject(new Error("PAYLOAD_TOO_LARGE"));
+          req.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("error", reject);
+    });
+
+  const middleware = (req: any, res: any, next: any) => {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    if (!url.pathname.startsWith("/api/files")) {
+      next();
+      return;
+    }
+    const method = (req.method || "GET").toUpperCase();
+    const relEncoded = url.pathname.replace(/^\/api\/files\/?/, "");
+    let rel = "";
+    if (relEncoded) {
+      try {
+        rel = decodeURIComponent(relEncoded);
+      } catch {
+        sendJson(res, 400, { error: "bad filename" });
+        return;
+      }
+    }
+    const validName =
+      !rel ||
+      (!rel.includes("/") &&
+        !rel.includes("\\") &&
+        !rel.startsWith(".") &&
+        !rel.includes(".."));
+    if (!validName) {
+      sendJson(res, 400, { error: "bad filename" });
+      return;
+    }
+    const ensureDir = () => fs.mkdirSync(cloudDir, { recursive: true });
+    const filePath = rel ? path.join(cloudDir, rel) : "";
+
+    (async () => {
+      if (!rel) {
+        // 目录索引
+        if (method !== "GET" && method !== "HEAD") {
+          sendJson(res, 405, { error: "method not allowed" });
+          return;
+        }
+        ensureDir();
+        const entries = fs
+          .readdirSync(cloudDir)
+          .filter((name) => name.endsWith(".json") && !name.startsWith("."))
+          .map((name) => {
+            try {
+              const st = fs.statSync(path.join(cloudDir, name));
+              return st.isFile()
+                ? {
+                    name,
+                    type: "file",
+                    mtime: st.mtime.toUTCString(),
+                    size: st.size,
+                  }
+                : null;
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean);
+        sendJson(res, 200, entries);
+        return;
+      }
+      if (method === "GET" || method === "HEAD") {
+        try {
+          const data = fs.readFileSync(filePath);
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(method === "HEAD" ? undefined : data);
+        } catch {
+          sendJson(res, 404, { error: "not found" });
+        }
+        return;
+      }
+      if (method === "PUT") {
+        let body: Buffer;
+        try {
+          body = await readBody(req);
+        } catch (error: any) {
+          sendJson(res, error?.message === "PAYLOAD_TOO_LARGE" ? 413 : 400, {
+            error: "read body failed",
+          });
+          return;
+        }
+        try {
+          JSON.parse(body.toString("utf8"));
+        } catch {
+          sendJson(res, 400, { error: "body must be valid JSON" });
+          return;
+        }
+        ensureDir();
+        const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+        fs.writeFileSync(tmp, body);
+        fs.renameSync(tmp, filePath);
+        sendJson(res, 201, { ok: true });
+        return;
+      }
+      if (method === "DELETE") {
+        try {
+          fs.unlinkSync(filePath);
+          res.statusCode = 204;
+          res.end();
+        } catch {
+          sendJson(res, 404, { error: "not found" });
+        }
+        return;
+      }
+      res.setHeader("Allow", "GET, HEAD, PUT, DELETE");
+      sendJson(res, 405, { error: "method not allowed" });
+    })().catch(() => {
+      if (!res.writableEnded) {
+        sendJson(res, 500, { error: "internal error" });
+      }
+    });
+  };
+
+  return {
+    name: "whiteboard-cloud-dev",
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+  };
+};
+
+/**
+ * 无限白板 AI 桥接中间件（与 whiteboardCloudPlugin 一样同时挂在 dev 与 preview 上）：
+ *  - /api/ai/v1/*（REST、OpenAPI、SSE 实时命令下发、模型代理、离线文件写入）
+ *  - /api/ai/mcp（Streamable HTTP MCP Server）
+ * 桥接核心位于 ../scripts/ai-bridge/index.mjs，供 CLI、MCP stdio 与独立服务器脚本复用。
+ */
+const whiteboardAiBridgePlugin = (): Plugin => {
+  const cloudDir = process.env.WB_CLOUD_DIR
+    ? path.resolve(process.env.WB_CLOUD_DIR)
+    : path.resolve(configDir, ".wb-cloud");
+  const docsDir = path.resolve(configDir, "../docs/ai");
+  let bridge: ReturnType<typeof createAiBridge> | null = null;
+
+  const getBridge = () => {
+    if (!bridge) {
+      bridge = createAiBridge({
+        cloudDir,
+        docsDir,
+        strictAuth: process.env.WB_AI_STRICT_AUTH === "1",
+      });
+    }
+    return bridge;
+  };
+
+  const middleware = (req: any, res: any, next: any) => {
+    getBridge().middleware(req, res, next);
+  };
+
+  return {
+    name: "whiteboard-ai-bridge",
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+  };
+};
+
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
@@ -145,6 +353,10 @@ export default defineConfig(({ mode }) => {
   const mermaidChunkFileNames = new Set<string>();
   // https://vitejs.dev/config/
   return {
+    // 本地沙箱里删 node_modules/.vite 会被拦截，可用 WB_VITE_CACHE_DIR 换缓存目录
+    cacheDir:
+      process.env.WB_VITE_CACHE_DIR ||
+      path.resolve(configDir, "node_modules/.vite"),
     css: {
       preprocessorOptions: {
         scss: {
@@ -230,6 +442,8 @@ export default defineConfig(({ mode }) => {
         MERMAID_CHUNKS_LIST_NAME,
       ),
       react(),
+      whiteboardCloudPlugin(),
+      whiteboardAiBridgePlugin(),
       checker({
         typescript: true,
         eslint:
@@ -373,18 +587,39 @@ export default defineConfig(({ mode }) => {
               },
             },
           ],
-          maximumFileSizeToCacheInBytes: 2.3 * 1024 ** 2, // 2.3MB
+          // 鸿蒙黑体补齐 400/500/700 三个字重后主包约 2.7MB（含 unicode-range 清单）
+          maximumFileSizeToCacheInBytes: 3.2 * 1024 ** 2, // 3.2MB
         },
         manifest: {
-          short_name: "Excalidraw",
-          name: "Excalidraw",
+          lang: "zh-CN",
+          short_name: "无限白板",
+          name: "无限白板",
           description:
-            "Excalidraw is a whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
+            "无限白板是一款手绘风格的中文协作白板工具，支持无限画布、多页面与云端保存。",
           icons: [
             {
               src: "android-chrome-192x192.png",
               sizes: "192x192",
               type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: "android-chrome-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: "maskable_icon_x192.png",
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "maskable",
+            },
+            {
+              src: "maskable_icon_x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
             },
             {
               src: "apple-touch-icon.png",
@@ -405,8 +640,8 @@ export default defineConfig(({ mode }) => {
           start_url: "/",
           id: "excalidraw",
           display: "standalone",
-          theme_color: "#121212",
-          background_color: "#ffffff",
+          theme_color: "#16161a",
+          background_color: "#16161a",
           file_handlers: [
             {
               action: "/",

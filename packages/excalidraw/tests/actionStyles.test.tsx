@@ -3,6 +3,8 @@ import React from "react";
 import {
   CODES,
   COLOR_PALETTE,
+  DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX,
+  DEFAULT_ELEMENT_STROKE_COLOR_INDEX,
   ROUNDNESS,
   STROKE_WIDTH,
 } from "@excalidraw/common";
@@ -13,13 +15,7 @@ import { copiedStyles } from "../actions/actionStyles";
 import { Excalidraw } from "../index";
 import { API } from "../tests/helpers/api";
 import { Keyboard, Pointer, UI } from "../tests/helpers/ui";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  togglePopover,
-} from "../tests/test-utils";
+import { act, fireEvent, render, screen } from "../tests/test-utils";
 
 const { h } = window;
 
@@ -46,9 +42,9 @@ describe("actionStyles", () => {
     mouse.up(20, 20);
 
     // Change some styles of second rectangle
-    togglePopover("Stroke");
+    UI.clickOnTestId("color-tab-stroke");
     UI.clickOnTestId("color-red");
-    togglePopover("Background");
+    UI.clickOnTestId("color-tab-background");
     UI.clickOnTestId("color-blue");
     // Fill style
     fireEvent.click(screen.getByTitle("Cross-hatch"));
@@ -82,8 +78,12 @@ describe("actionStyles", () => {
 
     const firstRect = API.getSelectedElement();
     expect(firstRect.id).toBe(h.elements[0].id);
-    expect(firstRect.strokeColor).toBe("#e03131");
-    expect(firstRect.backgroundColor).toBe("#a5d8ff");
+    expect(firstRect.strokeColor).toBe(
+      COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+    );
+    expect(firstRect.backgroundColor).toBe(
+      COLOR_PALETTE.blue[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+    );
     expect(firstRect.fillStyle).toBe("cross-hatch");
     expect(firstRect.strokeWidth).toBe(STROKE_WIDTH.bold);
     expect(firstRect.strokeStyle).toBe("dotted");
@@ -124,7 +124,7 @@ describe("actionStyles", () => {
   it("should hide transparent stroke color for sticky notes", async () => {
     UI.clickTool("stickynote");
 
-    togglePopover("Text color");
+    // 定制：颜色面板常驻，无需展开弹窗
 
     // hidden via `excludedColors` (same mechanism as bucket fill): the swatch
     // is gone, but an invisible placeholder keeps the grid so the remaining
@@ -141,7 +141,9 @@ describe("actionStyles", () => {
   it("keeps the transparent hotkey dead and the others intact for sticky notes", async () => {
     UI.clickTool("stickynote");
 
-    togglePopover("Text color");
+    // 定制：颜色面板常驻，无需展开弹窗
+    // 定制：面板默认停在"背景"页，先切回"描边"再验证快捷键归属
+    UI.clickOnTestId("color-tab-stroke");
 
     const picker = document.querySelector(".color-picker-content")!;
     const before = h.state.currentItemStickynoteStrokeColor;
@@ -170,13 +172,12 @@ describe("actionStyles", () => {
     API.setElements([stickyNote]);
     API.setSelectedElements([stickyNote]);
 
-    togglePopover("Text color");
+    UI.clickOnTestId("color-tab-stroke");
     UI.clickOnTestId("color-blue");
 
-    expect(API.getSelectedElement().strokeColor).toBe(COLOR_PALETTE.blue[4]);
-    expect(h.state.currentItemStickynoteStrokeColor).toBe(
-      COLOR_PALETTE.blue[4],
-    );
+    const expected = COLOR_PALETTE.blue[DEFAULT_ELEMENT_STROKE_COLOR_INDEX];
+    expect(API.getSelectedElement().strokeColor).toBe(expected);
+    expect(h.state.currentItemStickynoteStrokeColor).toBe(expected);
     expect(h.state.currentItemStrokeColor).toBe(COLOR_PALETTE.red[4]);
   });
 });

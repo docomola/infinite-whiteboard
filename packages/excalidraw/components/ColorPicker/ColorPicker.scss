@@ -144,8 +144,22 @@
       height: 1.875rem;
     }
 
+    // 定制："无描边 / 无背景"色块——满格棋盘 + 一道粗斜线，比原来的小方块醒目
     &.is-transparent {
-      background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVQ4T2NkYGAQYcAP3uCTZhw1gGGYhAGBZIA/nYDCgBDAm9BGDWAAJyRCgLaBCAAgXwixzAS0pgAAAABJRU5ErkJggg==");
+      position: relative;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(
+          to top right,
+          transparent calc(50% - 1.2px),
+          #495057 calc(50% - 1.2px),
+          #495057 calc(50% + 1.2px),
+          transparent calc(50% + 1.2px)
+        ),
+        url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVQ4T2NkYGAQYcAP3uCTZhw1gGGYhAGBZIA/nYDCgBDAm9BGDWAAJyRCgLaBCAAgXwixzAS0pgAAAABJRU5ErkJggg==");
+      background-size: 100% 100%, 8px 8px;
+      background-repeat: no-repeat, repeat;
+      background-position: center, left top;
     }
 
     &--no-focus-visible {
@@ -427,5 +441,47 @@
     background-color: #fff;
     background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVQ4T2NkYGAQYcAP3uCTZhw1gGGYhAGBZIA/nYDCgBDAm9BGDWAAJyRCgLaBCAAgXwixzAS0pgAAAABJRU5ErkJggg==");
     background-position: left center;
+  }
+}
+
+// 定制：常驻在属性面板里的内嵌颜色面板（不弹窗）
+.color-picker-inline {
+  width: 100%;
+
+  .color-picker-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0;
+    outline: none;
+  }
+
+  .color-picker__title {
+    display: none;
+  }
+
+  // fieldset 的 legend 已经是"颜色"，隐藏 Picker 自带的同名小标题
+  .color-picker-content > div:first-child > .color-picker__heading {
+    display: none;
+  }
+
+  // 顶部与第一个色板之间不需要额外留白
+  .color-picker-content > div:first-child {
+    margin-top: 0;
+  }
+
+  .color-picker-content--default {
+    padding: 0;
+  }
+
+  // 窄面板里让色块自适应，避免横向溢出
+  .color-picker-content--default {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .color-picker__button--large {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
   }
 }

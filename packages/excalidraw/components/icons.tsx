@@ -2416,6 +2416,23 @@ export const gridIcon = createIcon(
   tablerIconProps,
 );
 
+// 定制：网点网格图标（3×3 圆点，用于网格三态切换的「网点显示」态）
+export const gridDotsIcon = createIcon(
+  <g stroke="none" fill="currentColor">
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <circle cx="5" cy="5" r="1.7" />
+    <circle cx="12" cy="5" r="1.7" />
+    <circle cx="19" cy="5" r="1.7" />
+    <circle cx="5" cy="12" r="1.7" />
+    <circle cx="12" cy="12" r="1.7" />
+    <circle cx="19" cy="12" r="1.7" />
+    <circle cx="5" cy="19" r="1.7" />
+    <circle cx="12" cy="19" r="1.7" />
+    <circle cx="19" cy="19" r="1.7" />
+  </g>,
+  tablerIconProps,
+);
+
 export const lineEditorIcon = createIcon(
   <g strokeWidth={1.5}>
     <path stroke="none" d="M0 0h24v24H0z" fill="none" />

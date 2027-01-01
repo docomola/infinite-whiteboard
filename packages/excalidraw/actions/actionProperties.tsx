@@ -1,5 +1,7 @@
 import { pointFrom } from "@excalidraw/math";
 
+import { createPortal } from "react-dom";
+
 import {
   useCallback,
   useEffect,
@@ -123,7 +125,11 @@ import type { ElementUpdate, Scene } from "@excalidraw/element";
 import { trackEvent } from "../analytics";
 import { RadioSelection } from "../components/RadioSelection";
 import { IconButton } from "../components/IconButton";
-import { ColorPicker } from "../components/ColorPicker/ColorPicker";
+import {
+  ColorPicker,
+  ColorPickerInline,
+} from "../components/ColorPicker/ColorPicker";
+import { ColorWheelPanel } from "../components/ColorPicker/ColorWheelPanel";
 import { FontPicker } from "../components/FontPicker/FontPicker";
 import { IconPicker } from "../components/IconPicker";
 import { Range } from "../components/Range";
@@ -173,6 +179,8 @@ import {
   ArrowheadCardinalityZeroOrOneIcon,
   strokeVariabilityConstantIcon,
   strokeVariabilityVariableIcon,
+  LockedIcon,
+  UnlockedIcon,
 } from "../components/icons";
 
 import { getLanguage, t } from "../i18n";
@@ -194,6 +202,11 @@ import {
   getColorTargetAppStateUpdates,
   resolveColorTarget,
 } from "./colorTargets";
+import {
+  useExcalidrawActionManager,
+  useExcalidrawContainer,
+} from "../components/App.context";
+
 import { register } from "./register";
 
 import type {
@@ -2198,6 +2211,184 @@ export const actionChangeRoundness = register<"sharp" | "round">({
   },
 });
 
+// 定制：描边 / 背景共用一个常驻颜色面板，顶部 tab 切换
+const ColorTabField = ({
+  app,
+  appState,
+  elements,
+  updateData,
+  data,
+}: {
+  app: AppClassProperties;
+  appState: UIAppState;
+  elements: readonly ExcalidrawElement[];
+  updateData: <T = any>(formData?: T) => void;
+  data?: Record<string, any>;
+}) => {
+  const actionManager = useExcalidrawActionManager();
+  const { container } = useExcalidrawContainer();
+  const hasStroke: boolean = data?.hasStroke !== false;
+  const hasBackground: boolean = data?.hasBackground === true;
+  // 定制：默认打开"描边"页签（描边在前）；没有描边时才落到背景
+  const [tab, setTab] = useState<"stroke" | "background">("stroke");
+  // 定制：取色盘默认收起，点「取色盘」按钮独立弹出专业取色面板
+  const [wheelOpen, setWheelOpen] = useState(false);
+
+  const activeTab: "stroke" | "background" = !hasBackground
+    ? "stroke"
+    : !hasStroke
+    ? "background"
+    : tab;
+
+  const property = activeTab === "stroke" ? "strokeColor" : "backgroundColor";
+  const target = resolveColorTarget(appState, elements, property);
+
+  // 编辑便签文字时，背景色要取"便签本体"的填充，而不是透明文字的
+  const elementsMap = app.scene.getNonDeletedElementsMap();
+  const color = getFormValue(
+    elements,
+    app,
+    (element) =>
+      activeTab === "stroke"
+        ? element.strokeColor
+        : getColorTargetElement(element, "backgroundColor", elementsMap)
+            .backgroundColor,
+    true,
+    (hasSelection) => (!hasSelection ? target.currentValue : null),
+  );
+
+  const label =
+    activeTab === "background"
+      ? "背景"
+      : target.kind === "sticky"
+      ? "文字颜色"
+      : "描边";
+
+  // 编辑文字时点按钮不应把焦点抢走（否则 wysiwyg 失焦提交、面板消失）
+  const keepEditorFocus = (event: React.PointerEvent) => event.preventDefault();
+
+  const colorType =
+    activeTab === "stroke"
+      ? ("elementStroke" as const)
+      : ("elementBackground" as const);
+  const changeColor = (nextColor: string) => {
+    actionManager.executeAction(
+      activeTab === "stroke"
+        ? actionManager.actions.changeStrokeColor
+        : actionManager.actions.changeBackgroundColor,
+      "ui",
+      { color: nextColor },
+    );
+  };
+
+  return (
+    <fieldset aria-label="颜色">
+      <div className="wb-color-head">
+        <div className="wb-color-tabs">
+          {hasStroke && hasBackground ? (
+            <>
+              <button
+                type="button"
+                className={`wb-color-tab${
+                  activeTab === "stroke" ? " is-active" : ""
+                }`}
+                data-testid="color-tab-stroke"
+                aria-pressed={activeTab === "stroke"}
+                onPointerDown={keepEditorFocus}
+                onClick={() => setTab("stroke")}
+              >
+                {target.kind === "sticky" ? "文字颜色" : "描边"}
+              </button>
+              <button
+                type="button"
+                className={`wb-color-tab${
+                  activeTab === "background" ? " is-active" : ""
+                }`}
+                data-testid="color-tab-background"
+                aria-pressed={activeTab === "background"}
+                onPointerDown={keepEditorFocus}
+                onClick={() => setTab("background")}
+              >
+                背景
+              </button>
+            </>
+          ) : (
+            <span className="wb-color-only" data-testid="wb-color-only">
+              {label}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className={`wb-color-wheel-btn${wheelOpen ? " is-active" : ""}`}
+          data-testid="wb-color-wheel-btn"
+          aria-haspopup="dialog"
+          aria-expanded={wheelOpen}
+          title="取色盘（专业取色）"
+          onPointerDown={keepEditorFocus}
+          onClick={() => setWheelOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path
+              d="M8 1.8c2.6 3.1 4.2 5.2 4.2 7.4a4.2 4.2 0 1 1-8.4 0c0-2.2 1.6-4.3 4.2-7.4Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>取色盘</span>
+        </button>
+      </div>
+      <ColorPickerInline
+        key={property}
+        type={colorType}
+        color={color}
+        label={label}
+        elements={elements}
+        palette={target.palette}
+        excludedColors={target.excludedColors}
+        appState={appState}
+        updateData={updateData}
+        onChange={changeColor}
+      />
+      {wheelOpen &&
+        container &&
+        createPortal(
+          <ColorWheelPanel
+            color={color}
+            label={label}
+            type={colorType}
+            onChange={changeColor}
+            onClose={() => setWheelOpen(false)}
+          />,
+          container,
+        )}
+    </fieldset>
+  );
+};
+
+// 定制：颜色面板（描边 / 背景 共用，tab 切换）
+export const actionChangeColorPanel = register({
+  name: "changeColorPanel",
+  label: "颜色",
+  trackEvent: false,
+  perform: (elements, appState) => ({
+    elements,
+    appState,
+    captureUpdate: CaptureUpdateAction.NEVER,
+  }),
+  PanelComponent: ({ app, appState, elements, updateData, data }) => (
+    <ColorTabField
+      app={app}
+      appState={appState}
+      elements={elements}
+      updateData={updateData}
+      data={data}
+    />
+  ),
+});
+
 // 定制：矩形圆角弧度调节（像素值 0-128）
 export const actionChangeRoundnessValue = register<number>({
   name: "changeRoundnessValue",
@@ -2232,6 +2423,23 @@ export const actionChangeRoundnessValue = register<number>({
     />
   ),
 });
+
+// 定制：绘制比例的输入框样式（紧凑、一行放得下）
+const ASPECT_RATIO_INPUT_STYLE: React.CSSProperties = {
+  flex: "0 0 auto",
+  boxSizing: "border-box",
+  width: 42,
+  height: 22,
+  minWidth: 0,
+  padding: "0 4px",
+  fontSize: 12,
+  lineHeight: "20px",
+  textAlign: "center",
+  borderRadius: 4,
+  border: "1px solid var(--default-border-color)",
+  background: "transparent",
+  color: "var(--text-primary-color)",
+};
 
 // 定制：绘制比例输入框（宽 : 高）+ 锁定按钮
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
@@ -2380,7 +2588,12 @@ const AspectRatioField = ({
       <legend>绘制比例</legend>
       <div
         className="buttonList"
-        style={{ display: "flex", alignItems: "center", gap: 4 }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 4,
+          flexWrap: "nowrap",
+        }}
       >
         <input
           type="text"
@@ -2389,7 +2602,7 @@ const AspectRatioField = ({
           title="宽"
           aria-label="宽"
           data-testid="aspect-ratio-w"
-          style={{ width: 48, height: 26, textAlign: "center" }}
+          style={ASPECT_RATIO_INPUT_STYLE}
           onFocus={() => {
             focused.current = true;
           }}
@@ -2398,7 +2611,7 @@ const AspectRatioField = ({
           }}
           onChange={(event) => edit(event.target.value, heightText, "w")}
         />
-        <span>:</span>
+        <span style={{ opacity: 0.6, fontSize: 11 }}>:</span>
         <input
           type="text"
           inputMode="decimal"
@@ -2406,7 +2619,7 @@ const AspectRatioField = ({
           title="高"
           aria-label="高"
           data-testid="aspect-ratio-h"
-          style={{ width: 48, height: 26, textAlign: "center" }}
+          style={ASPECT_RATIO_INPUT_STYLE}
           onFocus={() => {
             focused.current = true;
           }}
@@ -2417,18 +2630,40 @@ const AspectRatioField = ({
         />
         <button
           type="button"
-          className={"ToolIcon" + (locked ? " ToolIcon--checked" : "")}
-          style={{ padding: "0 6px", width: "auto", marginLeft: 4 }}
+          style={{
+            flex: "0 0 auto",
+            width: 24,
+            height: 22,
+            display: "grid",
+            placeItems: "center",
+            padding: 0,
+            marginLeft: 2,
+            borderRadius: 4,
+            border: "none",
+            cursor: "pointer",
+            color: "#ffffff",
+            background: locked ? "var(--color-primary)" : "#495057",
+          }}
           title={
             locked
               ? "已锁定：新建图形按该比例绘制，缩放选中图形时保持宽高比"
               : "未锁定：宽、高可各自修改"
           }
+          aria-label={locked ? "已锁定宽高比" : "未锁定宽高比"}
           aria-pressed={locked}
           data-testid="toggle-lock-aspect-ratio"
           onClick={() => updateData({ locked: !locked })}
         >
-          {locked ? "🔒" : "🔓"}
+          <span
+            style={{
+              width: 14,
+              height: 14,
+              display: "block",
+              color: "#ffffff",
+            }}
+          >
+            {locked ? LockedIcon : UnlockedIcon}
+          </span>
         </button>
       </div>
       {selectionSize ? (

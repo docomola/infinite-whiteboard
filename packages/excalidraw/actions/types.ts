@@ -66,6 +66,7 @@ export type ActionName =
   | "stats"
   | "minimap"
   | "changeStrokeColor"
+  | "changeColorPanel"
   | "changeBackgroundColor"
   | "changeBucketFillBackgroundColor"
   | "changeFillStyle"

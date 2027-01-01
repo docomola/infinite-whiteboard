@@ -9,7 +9,7 @@
     />
     <meta name="referrer" content="origin" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#121212" />
+    <meta name="theme-color" content="#16161a" />
 
     <!-- Primary Meta Tags -->
     <meta
@@ -60,15 +60,42 @@
     <!--   to minimize white flash on load when user has dark mode enabled   -->
     <script>
       try {
+        // 定制：同步 favicon 与 theme-color，跟随深浅色主题（暗色=白色标记，浅色=黑色标记）
+        window.__wbSyncThemeAssets = function (theme) {
+          try {
+            const dark = theme === "dark";
+            const links = document.querySelectorAll("link[data-wb-favicon]");
+            for (let i = 0; i < links.length; i++) {
+              const link = links[i];
+              const size = link.getAttribute("data-wb-favicon");
+              if (size) {
+                link.setAttribute(
+                  "href",
+                  "/favicon-" + size + (dark ? "-dark" : "") + ".png",
+                );
+              }
+            }
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+              meta.setAttribute("content", dark ? "#16161a" : "#f6f6f9");
+            }
+          } catch (e) {}
+        };
+
         function setTheme(theme) {
           if (theme === "dark") {
             document.documentElement.classList.add("dark");
           } else {
             document.documentElement.classList.remove("dark");
           }
+          window.__wbSyncThemeAssets && window.__wbSyncThemeAssets(theme);
         }
 
         function getTheme() {
+          // 定制：首次进入默认暗色模式（与 useHandleAppTheme 保持一致）
+          if (!window.localStorage.getItem("wb-theme-default-dark")) {
+            return "dark";
+          }
           const theme = window.localStorage.getItem("excalidraw-theme");
 
           if (theme && theme === "system") {
@@ -76,7 +103,7 @@
               ? "dark"
               : "light";
           } else {
-            return theme || "light";
+            return theme || "dark";
           }
         }
 
@@ -134,8 +161,19 @@
     <% } %>
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" data-wb-favicon="32x32" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" data-wb-favicon="16x16" />
+    <script>
+      try {
+        // 链接标签在首个主题脚本之后才解析，这里补一次同步
+        window.__wbSyncThemeAssets &&
+          window.__wbSyncThemeAssets(
+            document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light",
+          );
+      } catch (e) {}
+    </script>
 
     <!-- Excalidraw version -->
     <meta name="version" content="{version}" />

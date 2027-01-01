@@ -25,3 +25,6 @@ dev-dist
 html
 meta*.json
 .claude
+
+# 无限白板本地开发时的云端存储模拟目录
+excalidraw-app/.wb-cloud

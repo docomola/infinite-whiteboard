@@ -1,6 +1,5 @@
 import {
   Excalidraw,
-  LiveCollaborationTrigger,
   Region,
   TTDDialogTrigger,
   CaptureUpdateAction,
@@ -100,7 +99,7 @@ import Collab, {
   userToFollowAtom,
 } from "./collab/Collab";
 import { AppFooter } from "./components/AppFooter";
-import { AppMainMenu } from "./components/AppMainMenu";
+import { WhiteboardMenuBridge } from "./whiteboard/MenuBridge";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
 import {
   ExportToExcalidrawPlus,
@@ -133,6 +132,16 @@ import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
+import { WhiteboardChrome } from "./whiteboard/WhiteboardChrome";
+import { MindMapLayer } from "./whiteboard/MindMapMode";
+import { NotebookLayer } from "./whiteboard/NotebookMode";
+import { AICanvasLayer } from "./whiteboard/AiCanvasMode";
+import {
+  adoptInitialScene,
+  bootWhiteboard,
+  notifySceneChange,
+  registerWhiteboardAPI,
+} from "./whiteboard/store";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
 import DebugCanvas, {
@@ -375,6 +384,12 @@ const initializeScene = async (opts: {
 const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
 
+  // 无限白板：登记 API，供顶部菜单 / 页面切换 / 云端保存使用
+  useEffect(() => {
+    registerWhiteboardAPI(excalidrawAPI);
+    return () => registerWhiteboardAPI(null);
+  }, [excalidrawAPI]);
+
   const [errorMessage, setErrorMessage] = useState("");
   const isCollabDisabled = isRunningInIframe();
 
@@ -562,10 +577,46 @@ const ExcalidrawWrapper = () => {
       return;
     }
 
-    initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
-      loadImages(data, /* isInitialLoad */ true);
-      initialStatePromiseRef.current.promise.resolve(data.scene);
-    });
+    let cancelled = false;
+
+    // 无限白板：有上次的草稿 / 云端文件时直接用白板文档作为初始场景；
+    // 否则走原来的 initializeScene（旧版本地数据 / 外链分享），再收编为第一页
+    const initFromExcalidraw = () => {
+      initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
+        if (cancelled) {
+          return;
+        }
+        loadImages(data, /* isInitialLoad */ true);
+        adoptInitialScene(data.scene);
+        initialStatePromiseRef.current.promise.resolve(data.scene);
+      });
+    };
+
+    const hasExternalScene =
+      !!new URLSearchParams(window.location.search).get("id") ||
+      /^#(?:json|url)=/.test(window.location.hash) ||
+      isCollaborationLink(window.location.href);
+
+    if (hasExternalScene) {
+      initFromExcalidraw();
+    } else {
+      bootWhiteboard()
+        .then((boot) => {
+          if (cancelled) {
+            return;
+          }
+          if (boot.mode === "scene") {
+            initialStatePromiseRef.current.promise.resolve(boot.scene);
+          } else {
+            initFromExcalidraw();
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            initFromExcalidraw();
+          }
+        });
+    }
 
     const onHashChange = async (event: HashChangeEvent) => {
       event.preventDefault();
@@ -724,6 +775,9 @@ const ExcalidrawWrapper = () => {
     appState: AppState,
     files: BinaryFiles,
   ) => {
+    // 无限白板：内容变化时更新当前页面并标记未保存
+    notifySceneChange(elements, appState, files);
+
     if (collabAPI?.isCollaborating()) {
       collabAPI.syncElements(elements);
     }
@@ -956,10 +1010,13 @@ const ExcalidrawWrapper = () => {
   return (
     <div
       style={{ height: "100%" }}
-      className={clsx("excalidraw-app", {
+      className={clsx("excalidraw-app wb-app-root", {
         "is-collaborating": isCollaborating,
       })}
+      data-wb-theme={editorTheme}
     >
+      <WhiteboardChrome />
+      <div className="wb-canvas-host">
       <Excalidraw
         fontProviders={fontProviders}
         viewportStatusFrame={viewportStatusFrame}
@@ -1019,35 +1076,22 @@ const ExcalidrawWrapper = () => {
           }
         }}
       >
-        {collabAPI && isCollabAvailable && (
+        {collabAPI && isCollabAvailable && collabError.message && (
           <Region area="top-right">
-            {/* not while collaborating (the collaborator list needs the
-                room); first to go once it doesn't fit */}
-            {/* 定制：移除 Excalidraw+ 试用推广横幅（分享按钮保留） */}
-            {collabError.message && (
-              <Region.Item mobile="hide">
-                <CollabError collabError={collabError} />
-              </Region.Item>
-            )}
-            <Region.Item collapse="render" priority={10} mobile="hide">
-              {({ collapsed }) => (
-                <LiveCollaborationTrigger
-                  isCollaborating={isCollaborating}
-                  onSelect={() =>
-                    setShareDialogState({ isOpen: true, type: "share" })
-                  }
-                  editorInterface={editorInterface}
-                  iconOnly={collapsed}
-                />
-              )}
+            {/* 定制：右侧「分享」按钮已移入顶部菜单栏；此处只保留协作错误提示 */}
+            <Region.Item mobile="hide">
+              <CollabError collabError={collabError} />
             </Region.Item>
           </Region>
         )}
-        <AppMainMenu
+        <WhiteboardMenuBridge
           onCollabDialogOpen={onCollabDialogOpen}
-          isCollaborating={isCollaborating}
+          onShareDialogOpen={() =>
+            setShareDialogState({ isOpen: true, type: "share" })
+          }
           isCollabEnabled={isCollabAvailable}
           theme={appTheme}
+          onThemeChange={setAppTheme}
           refresh={() => forceRefresh((prev) => !prev)}
         />
         <AppWelcomeScreen
@@ -1314,6 +1358,10 @@ const ExcalidrawWrapper = () => {
           />
         )}
       </Excalidraw>
+      <MindMapLayer />
+      <NotebookLayer />
+      <AICanvasLayer />
+      </div>
     </div>
   );
 };

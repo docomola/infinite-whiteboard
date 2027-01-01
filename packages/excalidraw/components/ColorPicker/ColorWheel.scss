@@ -1,0 +1,61 @@
+.excalidraw {
+  // 定制：属性面板颜色区里的「取色盘」（色相环 + 明度/饱和度三角形）
+  .wb-color-wheel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    user-select: none;
+  }
+
+  .wb-color-wheel__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-align: left;
+
+    &:hover {
+      color: var(--text-primary-color);
+    }
+  }
+
+  .wb-color-wheel__caret {
+    display: inline-block;
+    font-size: 0.625rem;
+    line-height: 1;
+    opacity: 0.65;
+    transition: transform 0.15s ease;
+
+    &.is-collapsed {
+      transform: rotate(-90deg);
+    }
+  }
+
+  .wb-color-wheel__stage {
+    position: relative;
+    width: 100%;
+    max-width: 11rem;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .wb-color-wheel__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

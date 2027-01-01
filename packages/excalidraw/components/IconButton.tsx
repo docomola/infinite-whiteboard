@@ -20,6 +20,8 @@ type IconButtonBaseProps = {
   "aria-label": string;
   "aria-keyshortcuts"?: string;
   "data-testid"?: string;
+  /** 定制：透传 data-grid-mode 供网格三态按钮标记当前模式 */
+  "data-grid-mode"?: string;
   label?: string;
   title?: string;
   size?: IconButtonSize;
@@ -125,6 +127,7 @@ export const IconButton = React.forwardRef(
           )}
           style={props.style}
           data-testid={props["data-testid"]}
+          data-grid-mode={props["data-grid-mode"]}
           hidden={props.hidden}
           title={props.title}
           aria-label={props["aria-label"]}
@@ -170,6 +173,7 @@ export const IconButton = React.forwardRef(
         aria-keyshortcuts={props["aria-keyshortcuts"]}
         aria-pressed={props.checked}
         data-testid={props["data-testid"]}
+          data-grid-mode={props["data-grid-mode"]}
         disabled={!!props.disabled}
         aria-disabled={!!props.disabled}
         onPointerDown={(event) => {

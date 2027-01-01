@@ -20,12 +20,15 @@ export const ColorInput = ({
   label,
   colorPickerType,
   placeholder,
+  disableAutoFocus = false,
 }: {
   color: string;
   onChange: (color: string) => void;
   label: string;
   colorPickerType: ColorPickerType;
   placeholder?: string;
+  /** 定制：多个 ColorInput 同屏（内嵌面板 + 独立取色盘）时禁止用全局 hex section 互相抢焦点 */
+  disableAutoFocus?: boolean;
 }) => {
   const editorInterface = useEditorInterface();
   const [innerValue, setInnerValue] = useState(color);
@@ -62,10 +65,10 @@ export const ColorInput = ({
   const eyeDropperTriggerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (inputRef.current) {
+    if (!disableAutoFocus && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [activeSection]);
+  }, [activeSection, disableAutoFocus]);
 
   const [eyeDropperState, setEyeDropperState] = useAtom(activeEyeDropperAtom);
 
@@ -84,7 +87,7 @@ export const ColorInput = ({
       >
         <div className="color-picker__input-hash">#</div>
         <input
-          ref={activeSection === "hex" ? inputRef : undefined}
+          ref={disableAutoFocus || activeSection === "hex" ? inputRef : undefined}
           style={{ border: 0, padding: 0 }}
           spellCheck={false}
           className="color-picker-input"
@@ -99,7 +102,11 @@ export const ColorInput = ({
             setErrorMessage(null);
           }}
           tabIndex={-1}
-          onFocus={() => setActiveColorPickerSection("hex")}
+          onFocus={() => {
+            if (!disableAutoFocus) {
+              setActiveColorPickerSection("hex");
+            }
+          }}
           onKeyDown={(event) => {
             if (event.key === KEYS.TAB) {
               return;

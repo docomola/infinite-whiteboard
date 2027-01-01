@@ -11,8 +11,8 @@ import {
   STATS_PANELS,
   THEME,
   DEFAULT_GRID_STEP,
-  isTestEnv,
   DEFAULT_STICKY_NOTE_BG,
+  ROUGHNESS,
 } from "@excalidraw/common";
 
 import type {
@@ -77,6 +77,23 @@ export const getDefaultExportScale = (ownerWindow?: Window | null) => {
   return getDeviceExportScale(ownerWindow) ?? 1;
 };
 
+/** 定制：跟随主题的默认描边色——浅色模式黑色、深色模式白色 */
+export const getThemeDefaultStrokeColor = (theme: AppState["theme"]): string =>
+  theme === THEME.DARK ? COLOR_PALETTE.white : COLOR_PALETTE.black;
+
+// 仅黑白（Palette 黑 #1e1e1e / 白 #ffffff / 纯黑 #000000）视为"尚未自选颜色"的自动描边
+const AUTO_THEME_STROKE_COLORS = new Set<string>([
+  COLOR_PALETTE.black.toLowerCase(),
+  COLOR_PALETTE.white.toLowerCase(),
+  "#000000",
+]);
+
+/** 定制：当前描边色是否仍是黑白自动默认值（主题切换时需要跟着换） */
+export const isAutoThemeStrokeColor = (
+  color: string | null | undefined,
+): boolean =>
+  !color || AUTO_THEME_STROKE_COLORS.has(String(color).toLowerCase());
+
 /**
  * @param ownerWindow the editor's window (defaults to the global one), which
  * the default export scale follows
@@ -94,13 +111,14 @@ export const getDefaultAppState = (
     currentItemFontFamily: DEFAULT_FONT_FAMILY,
     currentItemFontSize: DEFAULT_FONT_SIZE,
     currentItemOpacity: DEFAULT_ELEMENT_PROPS.opacity,
-    currentItemRoughness: DEFAULT_ELEMENT_PROPS.roughness,
+    // 定制：所有工具默认属性统一为 描边宽度「中」、边框「实线」、线条风格「朴素」、边角「尖锐」
+    currentItemRoughness: ROUGHNESS.architect,
     currentItemStrokeVariability: "constant",
     currentItemStartArrowhead: null,
     currentItemStrokeColor: DEFAULT_ELEMENT_PROPS.strokeColor,
     currentItemStickynoteStrokeColor: DEFAULT_ELEMENT_PROPS.strokeColor,
     currentItemStickynoteBackgroundColor: DEFAULT_STICKY_NOTE_BG,
-    currentItemRoundness: isTestEnv() ? "sharp" : "round",
+    currentItemRoundness: "sharp",
     currentItemArrowType: ARROW_TYPE.round,
     // 定制：圆角弧度默认 32px、比例锁定关闭、默认比例 1:1
     currentItemRoundnessValue: 32,
@@ -136,13 +154,14 @@ export const getDefaultAppState = (
     exportEmbedScene: false,
     exportWithDarkMode: false,
     fileHandle: null,
-    gridSize: DEFAULT_GRID_SIZE,
+    gridSize: DEFAULT_GRID_SIZE / 2, // 定制：网格与网点间隔在当前基础上再缩小一半（20 → 10）
     gridStep: DEFAULT_GRID_STEP,
     gridModeEnabled: true,
+    gridType: "lines",
     isBindingEnabled: true,
     bindingPreference: "enabled",
-    isMidpointSnappingEnabled: true,
-    showHints: true,
+    isMidpointSnappingEnabled: false,
+    showHints: false,
     splitOnPaste: false,
     inputDevice: "auto",
     defaultSidebarDockedPreference: false,
@@ -293,6 +312,7 @@ const APP_STATE_STORAGE_CONF = (<
   gridSize: { browser: true, export: true, server: true },
   gridStep: { browser: true, export: true, server: true },
   gridModeEnabled: { browser: true, export: true, server: true },
+  gridType: { browser: true, export: true, server: true },
   height: { browser: false, export: false, server: false },
   isBindingEnabled: { browser: true, export: false, server: false },
   boxSelectionMode: { browser: true, export: false, server: false },

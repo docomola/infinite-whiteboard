@@ -447,6 +447,7 @@ export {
 export { reconcileElements } from "./data/reconcile";
 
 export { exportScene, exportToClipboard } from "./scene/export";
+export { parseMermaidToExcalidrawLazy } from "./mermaidParser";
 
 export type {
   ExportSceneData,

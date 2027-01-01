@@ -10,6 +10,31 @@ server {
 
     charset utf-8;
 
+    # 云端白板文件是单个 JSON（含多个页面和图片 dataURL），放宽请求体上限
+    client_max_body_size 100m;
+
+    # 无限白板云端文件接口：WebDAV 风格读写 + 目录索引 JSON
+    #   GET    /api/files/        -> autoindex JSON 文件列表
+    #   GET    /api/files/<name>  -> 读取文件
+    #   PUT    /api/files/<name>  -> 保存/覆盖
+    #   DELETE /api/files/<name>  -> 删除
+    # 数据落在 /usr/share/nginx/html/api/files，建议挂载宿主机目录持久化：
+    #   -v /opt/whiteboard-files:/usr/share/nginx/html/api/files
+    location /api/files/ {
+        dav_methods PUT DELETE;
+        dav_access user:rw group:rw all:r;
+        create_full_put_path on;
+        autoindex on;
+        autoindex_format json;
+        autoindex_exact_size on;
+        autoindex_localtime off;
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        limit_except GET PUT DELETE {
+            deny all;
+        }
+    }
+
     # 带 hash 的静态资源可以长缓存
     location /assets/ {
         try_files $uri =404;

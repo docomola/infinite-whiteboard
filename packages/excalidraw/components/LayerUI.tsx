@@ -19,7 +19,6 @@ import { ShapeCache } from "@excalidraw/element";
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import {
-  actionShortcuts,
   actionToggleMinimap,
   actionToggleStats,
 } from "../actions";
@@ -68,7 +67,6 @@ import { Stats } from "./Stats";
 import ElementLinkDialog from "./ElementLinkDialog";
 import { ErrorDialog } from "./ErrorDialog";
 import { EyeDropper, activeEyeDropperAtom } from "./EyeDropper";
-import { HelpButton } from "./HelpButton";
 import { FloatingStatusStack } from "./regions/FloatingStatusStack";
 import { RegionCluster } from "./regions/RegionItems";
 import { HelpDialog } from "./HelpDialog";
@@ -412,31 +410,7 @@ const LayerUI = ({
                 area="center-left"
                 budget="column"
                 editorItems={[
-                  ...(shouldRenderSelectedShapeActions
-                    ? [
-                        editorItem(
-                          "styles-panel",
-                          0,
-                          <div
-                            className={clsx(
-                              "selected-shape-actions-container",
-                              {
-                                "selected-shape-actions-container--compact":
-                                  isCompactStylesPanel,
-                              },
-                            )}
-                          >
-                            {renderSelectedShapeActions()}
-                          </div>,
-                          // scrolls (down to this height) instead of
-                          // collapsing
-                          {
-                            minHeight: 120,
-                            className: "exc-region-item--self-scrolling",
-                          },
-                        ),
-                      ]
-                    : []),
+                  // 定制：属性面板已移到右侧（见 .wb-right-dock）
                   // in compact UI the pen mode button lives outside the
                   // toolbar, as a separate floating button below the compact
                   // actions menu (same as we render it on mobile); shown
@@ -463,60 +437,90 @@ const LayerUI = ({
                 ]}
               />
             </div>
-          </div>
-          <div className="exc-region-column-center">
-            <div className="exc-region-top-center">
+            <div
+              className={clsx(
+                "wb-left-toolbar zen-mode-transition",
+                {
+                  "transition-left": appState.zenModeEnabled,
+                },
+              )}
+            >
               {shouldRenderToolbar && (
-                <Section heading="shapes">
-                  {(heading: React.ReactNode) => (
-                    <div style={{ position: "relative" }}>
-                      {renderWelcomeScreen && (
-                        <tunnels.WelcomeScreenToolbarHintTunnel.Out />
-                      )}
-                      <Stack.Col gap={spacing.toolbarColGap} align="start">
-                        <Stack.Row
-                          gap={spacing.toolbarRowGap}
-                          className={clsx("App-toolbar-container", {
-                            "zen-mode": appState.zenModeEnabled,
-                          })}
-                        >
-                          <Toolbar
-                            app={app}
-                            appState={appState}
-                            setAppState={setAppState}
-                            UIOptions={UIOptions}
-                            onPenModeToggle={onPenModeToggle}
-                            onLockToggle={onLockToggle}
-                            heading={heading}
-                            foldedCount={toolbarFoldedCount}
-                          />
-                          {isCollaborating && (
-                            <Island
-                              style={{
-                                marginLeft: spacing.collabMarginLeft,
-                                alignSelf: "center",
-                                height: "fit-content",
-                              }}
-                            >
-                              <LaserPointerButton
-                                title={t("toolBar.laser")}
-                                checked={
-                                  appState.activeTool.type === TOOL_TYPE.laser
-                                }
-                                onChange={() =>
-                                  app.setActiveTool({ type: TOOL_TYPE.laser })
-                                }
-                                isMobile
-                              />
-                            </Island>
+<Section heading="shapes">
+                      {(heading: React.ReactNode) => (
+                        <div style={{ position: "relative" }}>
+                          {renderWelcomeScreen && (
+                            <tunnels.WelcomeScreenToolbarHintTunnel.Out />
                           )}
-                        </Stack.Row>
-                      </Stack.Col>
-                    </div>
-                  )}
-                </Section>
+                          <Stack.Col gap={spacing.toolbarColGap} align="start">
+                            <Stack.Row
+                              gap={spacing.toolbarRowGap}
+                              className={clsx("App-toolbar-container", {
+                                "zen-mode": appState.zenModeEnabled,
+                              })}
+                            >
+                              <Toolbar
+                                app={app}
+                                appState={appState}
+                                setAppState={setAppState}
+                                UIOptions={UIOptions}
+                                onPenModeToggle={onPenModeToggle}
+                                onLockToggle={onLockToggle}
+                                heading={heading}
+                                foldedCount={toolbarFoldedCount}
+                                twoColumn
+                                extraItems={
+                                  !appState.viewModeEnabled &&
+                                  appState.openDialog?.name !==
+                                    "elementLinkSelector" &&
+                                  // hide button when sidebar docked
+                                  (!isSidebarDocked ||
+                                    appState.openSidebar?.name !==
+                                      DEFAULT_SIDEBAR.name) ? (
+                                    <div
+                                      className="wb-toolbar__library"
+                                      data-testid="wb-toolbar-library"
+                                    >
+                                      <tunnels.DefaultSidebarTriggerTunnel.Out />
+                                    </div>
+                                  ) : null
+                                }
+                              />
+                              {isCollaborating && (
+                                <Island
+                                  style={{
+                                    marginLeft: 0,
+                                    marginTop: spacing.collabMarginLeft,
+                                    alignSelf: "center",
+                                    height: "fit-content",
+                                  }}
+                                >
+                                  <LaserPointerButton
+                                    title={t("toolBar.laser")}
+                                    checked={
+                                      appState.activeTool.type ===
+                                      TOOL_TYPE.laser
+                                    }
+                                    onChange={() =>
+                                      app.setActiveTool({
+                                        type: TOOL_TYPE.laser,
+                                      })
+                                    }
+                                    isMobile
+                                  />
+                                </Island>
+                              )}
+                            </Stack.Row>
+                          </Stack.Col>
+                        </div>
+                      )}
+                    </Section>
               )}
             </div>
+          </div>
+          <div className="exc-region-column-center">
+            {/* 定制：工具栏已移到左侧竖向排列（见 .wb-left-toolbar） */}
+            <div className="exc-region-top-center" />
           </div>
           <div className="exc-region-column-right">
             <div
@@ -571,50 +575,45 @@ const LayerUI = ({
                         ),
                       ]
                     : []),
-                  ...(!appState.viewModeEnabled &&
-                  appState.openDialog?.name !== "elementLinkSelector" &&
-                  // hide button when sidebar docked
-                  (!isSidebarDocked ||
-                    appState.openSidebar?.name !== DEFAULT_SIDEBAR.name)
-                    ? [
-                        editorItem(
-                          "sidebar-trigger",
-                          100,
-                          <tunnels.DefaultSidebarTriggerTunnel.Out />,
-                        ),
-                      ]
-                    : []),
+                  // 定制：素材库触发按钮已移入右侧竖向工具栏（见下方 extraItems）
                 ]}
               />
             </div>
-            <div className="exc-region exc-region-center-right">
-              <RegionCluster
-                area="center-right"
-                budget="column"
-                editorItems={
-                  shouldShowStats
-                    ? [
-                        editorItem(
-                          "stats",
-                          0,
-                          <Stats
-                            app={app}
-                            onClose={() => {
-                              actionManager.executeAction(actionToggleStats);
-                            }}
-                            renderCustomStats={renderCustomStats}
-                          />,
-                          // scrolls (down to this height) instead of
-                          // collapsing
-                          {
-                            minHeight: 120,
-                            className: "exc-region-item--self-scrolling",
-                          },
-                        ),
-                      ]
-                    : []
-                }
-              />
+            <div
+              className={clsx(
+                "exc-region exc-region-center-right wb-right-dock-region zen-mode-transition",
+                {
+                  "transition-right": appState.zenModeEnabled,
+                },
+              )}
+            >
+              <div className="wb-right-dock">
+                <div className="wb-right-dock__panels">
+                  {shouldRenderSelectedShapeActions && (
+                    <div
+                      className={clsx(
+                        "selected-shape-actions-container",
+                        {
+                          "selected-shape-actions-container--compact":
+                            isCompactStylesPanel,
+                        },
+                      )}
+                    >
+                      {renderSelectedShapeActions()}
+                    </div>
+                  )}
+                  {shouldShowStats && (
+                    <div className="wb-right-dock__stats">
+                      <Stats
+                        app={app}
+                        onClose={() => {
+                          actionManager.executeAction(actionToggleStats);
+                        }}
+                        renderCustomStats={renderCustomStats}
+                      />
+                    </div>
+                  )}
+                </div>              </div>
             </div>
           </div>
         </div>
@@ -666,6 +665,7 @@ const LayerUI = ({
           <div className="exc-region-bottom-center">
             <tunnels.FooterCenterTunnel.Out />
           </div>
+          {/* 定制：右下角「?」帮助按钮已去掉，整合进顶部菜单栏「帮助 → 键盘快捷键」 */}
           <div
             className={clsx(
               "exc-region exc-region-bottom-right zen-mode-transition",
@@ -673,35 +673,7 @@ const LayerUI = ({
                 "transition-right": appState.zenModeEnabled,
               },
             )}
-          >
-            <RegionCluster
-              area="bottom-right"
-              budget="band"
-              className="exc-region-row"
-              editorItems={
-                defaultUIEnabled || renderWelcomeScreen
-                  ? [
-                      editorItem(
-                        "help",
-                        100,
-                        <div style={{ position: "relative" }}>
-                          {renderWelcomeScreen && (
-                            <tunnels.WelcomeScreenHelpHintTunnel.Out />
-                          )}
-                          {defaultUIEnabled && (
-                            <HelpButton
-                              onClick={() =>
-                                actionManager.executeAction(actionShortcuts)
-                              }
-                            />
-                          )}
-                        </div>,
-                      ),
-                    ]
-                  : []
-              }
-            />
-          </div>
+          />
         </footer>
 
         {(appState.toast ||

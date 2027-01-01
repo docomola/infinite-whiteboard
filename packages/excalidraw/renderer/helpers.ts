@@ -112,14 +112,15 @@ export const bootstrapCanvas = ({
       // stale color from a previous draw. Seed a sane default so corrupted
       // values fall back to white instead of painting garbage.
       context.fillStyle = COLOR_WHITE;
-      // 暗色主题下画布背景改为深灰，不反转画布元素颜色。
+      // 暗色主题下画布背景改为深色，不反转画布元素颜色。
       // 仅对默认的纯白画布生效；用户自定义的彩色背景保持不变。
       const isDefaultWhite =
         viewBackgroundColor.toLowerCase() === COLOR_WHITE.toLowerCase() ||
         viewBackgroundColor.toLowerCase() === "#fff";
+      // 定制：暗色默认画布底色 #15151a，与思维脑图 / 笔记本模式的深色背景保持一致。
       context.fillStyle =
         theme === THEME.DARK && isDefaultWhite
-          ? "#1e1e1e"
+          ? "#15151a"
           : viewBackgroundColor;
       context.fillRect(0, 0, normalizedWidth, normalizedHeight);
       context.restore();

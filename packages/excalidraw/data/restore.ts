@@ -1353,9 +1353,36 @@ export const restoreAppState = (
     nextAppState.boxSelectionMode = boxSelectionMode;
   }
 
-  // 定制：网格默认开启（覆盖历史存档里的关闭状态）。
-  // 用户可在界面里手动关闭，当次会话有效。
-  nextAppState.gridModeEnabled = true;
+  // 定制：一次性迁移旧版偏好——提示/中点吸附默认关闭、网格默认开启。
+  // 只在第一次运行新版时改一次，之后完全尊重用户在界面上的手动切换。
+  try {
+    const DEFAULTS_KEY = "infinite-whiteboard:defaults-v1";
+    if (typeof localStorage !== "undefined" && !localStorage.getItem(DEFAULTS_KEY)) {
+      localStorage.setItem(DEFAULTS_KEY, "1");
+      nextAppState.gridModeEnabled = true;
+      nextAppState.showHints = false;
+      nextAppState.isMidpointSnappingEnabled = false;
+    }
+  } catch {
+    // 无 localStorage（隐私模式等）时跳过，用 appState 的默认值即可
+  }
+
+  // 定制：网格样式（线条 lines / 网点 dots）跨刷新保持。
+  // 白板草稿启动时 initialData.appState 只含背景色与视口、localAppState 为 null，
+  // 因此单独持久化 gridType 并在恢复时应用。
+  try {
+    const savedGridType =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("infinite-whiteboard:grid-type")
+        : null;
+    if (savedGridType === "dots" || savedGridType === "lines") {
+      nextAppState.gridType = savedGridType;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  nextAppState.gridType =
+    nextAppState.gridType === "dots" ? "dots" : "lines";
 
   // drop malformed persisted custom top picks (imported data is untrusted)
   nextAppState.colorTopPicks = {
@@ -1421,7 +1448,7 @@ export const restoreAppState = (
         ? { name: DEFAULT_SIDEBAR.name }
         : nextAppState.openSidebar,
     gridSize: getNormalizedGridSize(
-      isFiniteNumber(appState.gridSize) ? appState.gridSize : DEFAULT_GRID_SIZE,
+      isFiniteNumber(appState.gridSize) ? appState.gridSize : defaultAppState.gridSize,
     ),
     gridStep: getNormalizedGridStep(
       isFiniteNumber(appState.gridStep) ? appState.gridStep : DEFAULT_GRID_STEP,

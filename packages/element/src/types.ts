@@ -753,6 +753,8 @@ export interface ElementsState {
   /** grid cell px size */
   gridSize: number;
   gridModeEnabled: boolean;
+  /** 定制：网格样式——线条网格（lines）或网点网格（dots）；未设置时按 lines 处理 */
+  gridType?: "lines" | "dots";
   shouldCacheIgnoreZoom: boolean;
   /**
    * decoupled from newElement, dragging selection only creates selectionElement
@@ -835,6 +837,8 @@ export type StaticCanvasRenderConfig = {
   // ---------------------------------------------------------------------------
   imageCache: ImageCache;
   renderGrid: boolean;
+  /** 定制：网格绘制样式（lines 线条 / dots 网点），默认 lines */
+  gridType?: "lines" | "dots";
   /** whether to render link icons on elements with links (never rendered
    when exporting). @default true */
   renderLinks?: boolean;

@@ -1,6 +1,7 @@
 import {
   BUCKET_FILL_BACKGROUND_PICKS,
   COLOR_PALETTE,
+  DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX,
   KEYS,
 } from "@excalidraw/common";
 import { pointFrom } from "@excalidraw/math";
@@ -547,7 +548,10 @@ describe("bucket fill tool", () => {
       (el) => el.type === "line" && !el.isDeleted,
     ) as ExcalidrawLineElement | undefined;
     expect(fill).toBeDefined();
-    expect(fill!.backgroundColor).toBe("#b2f2bb");
+    // 定制：背景色默认档位为 03 档
+    expect(fill!.backgroundColor).toBe(
+      COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+    );
     // the shared appState value is left untouched
     expect(h.state.currentItemBackgroundColor).toBe("transparent");
   });

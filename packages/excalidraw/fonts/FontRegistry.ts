@@ -21,11 +21,11 @@ import { EmojiFontFaces } from "./Emoji";
 import { ExcalidrawFontFace } from "./ExcalidrawFontFace";
 import { ExcalifontFontFaces } from "./Excalifont";
 import { FontsCache } from "./FontsCache";
+import { HarmonyOSFontFaces } from "./HarmonyOS";
 import { HelveticaFontFaces } from "./Helvetica";
 import { LiberationFontFaces } from "./Liberation";
 import { LilitaFontFaces } from "./Lilita";
 import { NunitoFontFaces } from "./Nunito";
-import { SourceHanSansFontFaces } from "./SourceHanSans";
 import { VirgilFontFaces } from "./Virgil";
 import { XiaolaiFontFaces } from "./Xiaolai";
 
@@ -267,8 +267,8 @@ export class FontRegistry {
     init("Nunito", ...NunitoFontFaces);
     init("Virgil", ...VirgilFontFaces);
 
-    // 定制：中文字体（思源黑体 = Noto Sans SC；小赖手写复用 Xiaolai 的分片）
-    init("思源黑体", ...SourceHanSansFontFaces);
+    // 定制：中文字体（鸿蒙黑体 = HarmonyOS Sans SC，默认字体；小赖手写复用 Xiaolai 的分片）
+    init("鸿蒙黑体", ...HarmonyOSFontFaces);
     init("小赖手写", ...XiaolaiFontFaces);
 
     // fallback font faces

@@ -53,6 +53,7 @@ import {
 } from "./icons";
 
 import { Island } from "./Island";
+import { ShapeStyleRow } from "./ShapeStyleRow";
 
 import { getShapeActionPredicates } from "./shapeActionPredicates";
 
@@ -170,23 +171,40 @@ export const SelectedShapeActions = ({
     );
   }
 
+  const hasStyleRow =
+    predicates.strokeWidth ||
+    predicates.strokeStyle ||
+    predicates.sloppiness ||
+    predicates.roundness;
+
   return (
     <div className="selected-shape-actions">
-      <div>{predicates.strokeColor && renderAction("changeStrokeColor")}</div>
-      {predicates.backgroundColor && (
-        <div>{renderAction("changeBackgroundColor")}</div>
+      {/* 定制：描边 / 背景合并成一个常驻颜色面板（tab 切换） */}
+      {(predicates.strokeColor || predicates.backgroundColor) && (
+        <div>
+          {renderAction("changeColorPanel", {
+            hasStroke: predicates.strokeColor,
+            hasBackground: predicates.backgroundColor,
+          })}
+        </div>
       )}
       {predicates.fill && renderAction("changeFillStyle")}
 
-      {predicates.strokeWidth && renderAction("changeStrokeWidth")}
-
-      {predicates.strokeStyle && <>{renderAction("changeStrokeStyle")}</>}
+      {/* 定制：描边宽度 / 边框样式 / 线条风格 / 边角 四个样式组收成同一行的下拉选择器 */}
+      {hasStyleRow && (
+        <ShapeStyleRow
+          app={app}
+          appState={appState}
+          elementsMap={elementsMap}
+          showStrokeWidth={predicates.strokeWidth}
+          showStrokeStyle={predicates.strokeStyle}
+          showSloppiness={predicates.sloppiness}
+          showRoundness={predicates.roundness}
+        />
+      )}
+      {predicates.roundness && renderAction("togglePolygon")}
 
       {predicates.freedrawMode && renderAction("changeFreedrawMode")}
-
-      {predicates.sloppiness && <>{renderAction("changeSloppiness")}</>}
-
-      {predicates.roundness && <>{renderAction("changeRoundness")}</>}
       {/* 定制：圆角弧度调节 + 绘制比例输入框与锁定（形状类显示） */}
       {predicates.roundness && (
         <>

@@ -260,6 +260,8 @@ import { trackEvent } from "../analytics";
 import {
   getDefaultAppState,
   getDefaultExportScale,
+  getThemeDefaultStrokeColor,
+  isAutoThemeStrokeColor,
   isEraserActive,
 } from "../appState";
 import {
@@ -781,6 +783,8 @@ class App extends React.Component<AppProps, AppState> {
     this.state = {
       ...defaultAppState,
       theme,
+      // 定制：浅色默认黑描边、深色默认白描边
+      currentItemStrokeColor: getThemeDefaultStrokeColor(theme),
       exportWithDarkMode: theme === THEME.DARK,
       isLoading: true,
       ...this.getCanvasOffsets(),
@@ -2562,6 +2566,7 @@ class App extends React.Component<AppProps, AppState> {
                               scale: this.ownerWindow.devicePixelRatio,
                               renderEnvironment: this.renderEnvironment,
                               renderGrid: isGridModeEnabled(this),
+                              gridType: this.state.gridType ?? "lines",
                               renderLinks: this.isLinksEnabled(),
                               canvasBackgroundColor:
                                 this.state.viewBackgroundColor,
@@ -3487,6 +3492,8 @@ class App extends React.Component<AppProps, AppState> {
       this.scene.replaceAllElements([]);
       this.setState((state) => ({
         ...getDefaultAppState(this.ownerWindow),
+        // 定制：重置后描边默认色仍跟随当前主题
+        currentItemStrokeColor: getThemeDefaultStrokeColor(state.theme),
         isLoading: opts?.resetLoadingState ? false : state.isLoading,
         theme: this.state.theme,
       }));
@@ -3588,6 +3595,16 @@ class App extends React.Component<AppProps, AppState> {
       isLoading: false,
       toast: this.state.toast,
     };
+
+    // 定制：初始描边色按当前主题取默认（浅色黑 / 深色白），除非数据里已指定了自选颜色
+    if (isAutoThemeStrokeColor(restoredAppState.currentItemStrokeColor)) {
+      restoredAppState = {
+        ...restoredAppState,
+        currentItemStrokeColor: getThemeDefaultStrokeColor(
+          restoredAppState.theme,
+        ),
+      };
+    }
 
     const viewportAppState = {
       ...restoredAppState,
@@ -4259,6 +4276,7 @@ class App extends React.Component<AppProps, AppState> {
 
     this.handleInteractionStateChange(prevProps, prevState);
     this.handleForcedToolChange(prevProps, prevState);
+    this.syncToolStyleCache(prevState, this.state);
     this.host.sync(prevProps);
 
     // applied before the state change listeners below are notified, for
@@ -4329,6 +4347,16 @@ class App extends React.Component<AppProps, AppState> {
       prevState.theme !== this.state.theme
     ) {
       this.cursor.applyForTool();
+    }
+    // 定制：主题切换时默认描边色跟着切换（浅色黑 / 深色白）
+    if (prevState.theme !== this.state.theme) {
+      const strokePatch = this.syncThemeStrokeDefault(
+        this.state.theme,
+        this.state,
+      );
+      if (Object.keys(strokePatch).length) {
+        this.setState(strokePatch as AppState);
+      }
     }
     if (
       this.state.activeTool.type === "bucketfill" &&
@@ -5745,9 +5773,56 @@ class App extends React.Component<AppProps, AppState> {
       for (const key of App.TOOL_STYLE_KEYS) {
         (snapshot as Record<string, unknown>)[key] = state[key];
       }
+      if (isAutoThemeStrokeColor(snapshot.currentItemStrokeColor)) {
+        snapshot.currentItemStrokeColor = getThemeDefaultStrokeColor(
+          state.theme,
+        );
+      }
       this.defaultToolStyle = snapshot;
     }
     return this.defaultToolStyle;
+  };
+
+  /**
+   * 定制：默认描边色跟随主题（浅色黑 / 深色白）。
+   * 只有仍是黑白自动默认值的描边（当前画笔 + 各工具样式缓存 + 默认样式快照）
+   * 才会联动切换；用户自选的颜色（红/蓝/透明等）保持不变。
+   */
+  private syncThemeStrokeDefault = (
+    theme: AppState["theme"],
+    state: AppState,
+  ): Partial<AppState> => {
+    const next = getThemeDefaultStrokeColor(theme);
+    const patch: Partial<AppState> = {};
+    if (
+      isAutoThemeStrokeColor(state.currentItemStrokeColor) &&
+      state.currentItemStrokeColor !== next
+    ) {
+      patch.currentItemStrokeColor = next;
+    }
+    if (
+      this.defaultToolStyle &&
+      isAutoThemeStrokeColor(
+        this.defaultToolStyle.currentItemStrokeColor as string | undefined,
+      )
+    ) {
+      this.defaultToolStyle = {
+        ...this.defaultToolStyle,
+        currentItemStrokeColor: next,
+      };
+    }
+    for (const [group, style] of this.toolStyleCache) {
+      if (
+        isAutoThemeStrokeColor(style.currentItemStrokeColor as string) &&
+        style.currentItemStrokeColor !== next
+      ) {
+        this.toolStyleCache.set(group, {
+          ...style,
+          currentItemStrokeColor: next,
+        });
+      }
+    }
+    return patch;
   };
 
   private captureToolStyle = (state: AppState, type: string) => {
@@ -5760,6 +5835,54 @@ class App extends React.Component<AppProps, AppState> {
       (snapshot as Record<string, unknown>)[key] = state[key];
     }
     this.toolStyleCache.set(group, snapshot);
+  };
+
+  // 定制：样式键一变化就写进"工具样式表"，让同一工具下一次新建图形沿用上一次的样式。
+  // 不能只在 setActiveTool 里捕获——画完图形回到选择工具走的是裸 setState，
+  // 那条路径不会经过 setActiveTool，样式就丢了。
+  private syncToolStyleCache = (prevState: AppState, nextState: AppState) => {
+    const diffs: Partial<AppState> = {};
+    let changed = false;
+    for (const key of App.TOOL_STYLE_KEYS) {
+      if (prevState[key] !== nextState[key]) {
+        (diffs as Record<string, unknown>)[key] = nextState[key];
+        changed = true;
+      }
+    }
+    if (!changed) {
+      return;
+    }
+
+    if (isSelectionLikeTool(nextState.activeTool.type)) {
+      // 选中已有图形后改样式：只把这次改动的项并进对应工具的记录，
+      // 其余样式沿用该工具上一个图形的样子（改一处，下一个同款继承全部）
+      const types = new Set<string>();
+      for (const element of this.scene.getSelectedElements({
+        selectedElementIds: nextState.selectedElementIds,
+      })) {
+        types.add(element.type);
+      }
+      for (const type of types) {
+        const group = this.getToolStyleGroup(type);
+        if (!group) {
+          continue;
+        }
+        const base =
+          this.toolStyleCache.get(group) ?? this.getDefaultToolStyle(nextState);
+        this.toolStyleCache.set(group, { ...base, ...diffs });
+      }
+      return;
+    }
+
+    // 当前就是绘制工具：整份样式即它此刻的状态
+    const group = this.getToolStyleGroup(nextState.activeTool.type);
+    if (group) {
+      const snapshot: Partial<AppState> = {};
+      for (const key of App.TOOL_STYLE_KEYS) {
+        (snapshot as Record<string, unknown>)[key] = nextState[key];
+      }
+      this.toolStyleCache.set(group, snapshot);
+    }
   };
 
   private restoreToolStyle = (

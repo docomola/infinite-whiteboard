@@ -193,8 +193,8 @@ export const COLORS_PER_ROW = 5;
 
 export const DEFAULT_CHART_COLOR_INDEX = 4;
 
-export const DEFAULT_ELEMENT_STROKE_COLOR_INDEX = 4;
-export const DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX = 1;
+export const DEFAULT_ELEMENT_STROKE_COLOR_INDEX = 2;
+export const DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX = 2;
 
 export const COLOR_PALETTE = {
   transparent: "transparent",

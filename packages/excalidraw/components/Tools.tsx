@@ -281,7 +281,7 @@ const createToolButton = (
         icon={config.icon}
         checked={activeTool.type === type}
         disabled={isToolButtonDisabled(app, type)}
-        title={undefined}
+        title={label}
         keyBindingLabel={
           hideKeyBinding || hideShortcut
             ? undefined
@@ -331,6 +331,8 @@ export const StickyNoteToolButton = createToolButton("stickynote");
 export const ImageToolButton = createToolButton("image");
 export const EraserToolButton = createToolButton("eraser");
 export const FrameToolButton = createToolButton("frame");
+export const BucketFillToolButton = createToolButton("bucketfill");
+export const AutoShapeToolButton = createToolButton("autoshape");
 
 /**
  * The selection tool button — pointer-clicking it while the selection tool
