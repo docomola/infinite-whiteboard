@@ -1,5 +1,5 @@
 /**
- * 无限白板 AI 工具清单（单一数据源）。
+ * 万象工坊 AI 工具清单（单一数据源）。
  *
  * 纯 ESM 模块，不依赖 Node 或浏览器 API，可同时被：
  *  - 浏览器端 registry.ts（执行 handler / window.WBAI.tools()）

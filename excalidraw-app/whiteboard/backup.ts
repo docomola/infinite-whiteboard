@@ -1,5 +1,5 @@
 /**
- * 无限白板：云端备份（WebDAV / 微软云盘 OneDrive / 谷歌云盘 Google Drive）。
+ * 万象工坊：云端备份（WebDAV / 微软云盘 OneDrive / 谷歌云盘 Google Drive）。
  *
  * 纯前端实现，所有配置与授权令牌只保存在当前浏览器的 localStorage 里：
  * - WebDAV：Basic Auth + HTTP PUT，直接写进用户提供的目录地址；

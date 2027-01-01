@@ -384,7 +384,7 @@ const initializeScene = async (opts: {
 const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
 
-  // 无限白板：登记 API，供顶部菜单 / 页面切换 / 云端保存使用
+  // 万象工坊：登记 API，供顶部菜单 / 页面切换 / 云端保存使用
   useEffect(() => {
     registerWhiteboardAPI(excalidrawAPI);
     return () => registerWhiteboardAPI(null);
@@ -579,7 +579,7 @@ const ExcalidrawWrapper = () => {
 
     let cancelled = false;
 
-    // 无限白板：有上次的草稿 / 云端文件时直接用白板文档作为初始场景；
+    // 万象工坊：有上次的草稿 / 云端文件时直接用白板文档作为初始场景；
     // 否则走原来的 initializeScene（旧版本地数据 / 外链分享），再收编为第一页
     const initFromExcalidraw = () => {
       initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
@@ -775,7 +775,7 @@ const ExcalidrawWrapper = () => {
     appState: AppState,
     files: BinaryFiles,
   ) => {
-    // 无限白板：内容变化时更新当前页面并标记未保存
+    // 万象工坊：内容变化时更新当前页面并标记未保存
     notifySceneChange(elements, appState, files);
 
     if (collabAPI?.isCollaborating()) {

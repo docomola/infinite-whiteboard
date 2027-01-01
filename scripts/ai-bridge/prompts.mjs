@@ -32,7 +32,7 @@ export const PALETTE_LIGHT = {
   yellow: { strokeColor: "#e67700", backgroundColor: "#ffec99" },
 };
 
-export const SKELETON_SYSTEM_PROMPT = `你是「无限白板」的专业图形设计师。你的任务是根据用户描述输出白板图形骨架 JSON。
+export const SKELETON_SYSTEM_PROMPT = `你是「万象工坊」的专业图形设计师。你的任务是根据用户描述输出白板图形骨架 JSON。
 
 【严格输出格式】只输出一个 JSON 对象（不要用 markdown 围栏，不要写解释文字）：
 {
@@ -86,7 +86,7 @@ export const SKELETON_SYSTEM_PROMPT = `你是「无限白板」的专业图形�
  * 线稿插画通道：用基础图元（折线 / 矩形 / 椭圆 / 文字）拼出结构线稿或手绘草图，
  * 与「骨架 JSON」的流程卡片不同——不填充色块、不画流程箭头、以大量自由折线勾勒轮廓与细节。
  */
-export const ILLUSTRATION_SYSTEM_PROMPT = `你是「无限白板」的线稿插画师。请根据用户描述，用基础矢量图元画出一张「结构线稿 / 手绘草图」风格的插图（类似产品结构线稿、工程速写、说明书画），而不是流程图或架构框图。
+export const ILLUSTRATION_SYSTEM_PROMPT = `你是「万象工坊」的线稿插画师。请根据用户描述，用基础矢量图元画出一张「结构线稿 / 手绘草图」风格的插图（类似产品结构线稿、工程速写、说明书画），而不是流程图或架构框图。
 
 【严格输出格式】只输出一个 JSON 对象（不要 markdown 围栏，不要解释文字）：
 {
@@ -209,7 +209,7 @@ const NOTE_ACTION_TEXT = {
 };
 
 export function buildNoteSystemPrompt(action = "create") {
-  return `你是「无限笔记」的资深写作助手。${NOTE_ACTION_TEXT[action] || NOTE_ACTION_TEXT.create}
+  return `你是「万象笔记」的资深写作助手。${NOTE_ACTION_TEXT[action] || NOTE_ACTION_TEXT.create}
 
 【输出要求】
 1. 直接输出 Markdown 正文（不要用 \`\`\`markdown 包裹整篇内容，不要解释你做了什么）。
@@ -271,7 +271,7 @@ export function renderMcpPrompt(name, args = {}) {
           role: "user",
           content: {
             type: "text",
-            text: `请在无限白板上绘制流程图：「${args.topic || "示例流程"}」。\n要求：\n1. 先用 wb_list_pages 查看现场，若当前页已有较多内容则新建页面（mode="newPage"）避免遮挡。\n2. 调用 wb_draw_shapes 并传 channel="mermaid"，在 prompt 中明确写 flowchart ${direction} 以及具体步骤与分支。\n3. 画完后调用 wb_export_view 查看生成的图片，检查文字是否清晰、箭头是否正确连接、节点是否重叠，有问题用 wb_update_elements / wb_delete_elements 修正。`,
+            text: `请在万象工坊上绘制流程图：「${args.topic || "示例流程"}」。\n要求：\n1. 先用 wb_list_pages 查看现场，若当前页已有较多内容则新建页面（mode="newPage"）避免遮挡。\n2. 调用 wb_draw_shapes 并传 channel="mermaid"，在 prompt 中明确写 flowchart ${direction} 以及具体步骤与分支。\n3. 画完后调用 wb_export_view 查看生成的图片，检查文字是否清晰、箭头是否正确连接、节点是否重叠，有问题用 wb_update_elements / wb_delete_elements 修正。`,
           },
         },
       ],
@@ -285,7 +285,7 @@ export function renderMcpPrompt(name, args = {}) {
           role: "user",
           content: {
             type: "text",
-            text: `请根据以下代码/模块信息设计一张系统架构图并画到无限白板：\n\n${args.code_context || ""}\n\n建议分层：接入层 / 业务服务层 / 数据与基础设施层，层内模块横向排列、层间用箭头标注调用关系，最后调用 wb_export_view 自检布局。`,
+            text: `请根据以下代码/模块信息设计一张系统架构图并画到万象工坊：\n\n${args.code_context || ""}\n\n建议分层：接入层 / 业务服务层 / 数据与基础设施层，层内模块横向排列、层间用箭头标注调用关系，最后调用 wb_export_view 自检布局。`,
           },
         },
       ],

@@ -1,5 +1,5 @@
 /**
- * 无限白板：思维脑图模式的数据模型、树操作与自动布局（纯函数，无 React 依赖）。
+ * 万象工坊：思维脑图模式的数据模型、树操作与自动布局（纯函数，无 React 依赖）。
  *
  * 数据结构是一棵扁平的树：
  *   { rootId, nodes: { [id]: { id, text, children: [id], collapsed?, color? } }, structure }

@@ -1,5 +1,5 @@
 /**
- * 无限白板 · AI 画板模式（第 4 模式）。
+ * 万象工坊 · AI 画板模式（第 4 模式）。
  *
  * 参考 MIT 开源项目 basketikun/infinite-canvas（无限画布）的核心能力，用原生方式融入本项目：
  *  - 无限画布：滚轮缩放、拖拽空白平移、点阵背景、适应画布、小地图、撤销 / 重做
@@ -145,7 +145,7 @@ function extFromMime(mime: string): string {
 function buildAssistantSystem(cur: AiCanvasData, selectedId: string | null): string {
   const selIdx = selectedId ? cur.nodes.findIndex((n) => n.id === selectedId) : -1;
   return [
-    "你是「无限白板 · AI 画板」内置的画布助手，帮助用户构思画面、扩写提示词、生成图片。",
+    "你是「万象工坊 · AI 画板」内置的画布助手，帮助用户构思画面、扩写提示词、生成图片。",
     "规则：",
     "1. 当用户想画图 / 生成 / 设计 / 再来一张 / 改图 / 换风格时，调用 create_image_node 工具：把用户简短的想法扩写成具体、有画面感的生图提示词（保留用户明确要求的主体、文字与风格），并选择合适 size（默认 1024x1024）与 count（默认 1）。",
     `2. 如果用户说“把选中节点 / 当前节点 / 这张图 / 基于它改成…”，并且当前有选中节点${

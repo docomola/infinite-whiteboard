@@ -1,5 +1,5 @@
 /**
- * 无限白板：笔记辅助工具（大纲提取 / 代码高亮分词 / 导出与打印 HTML）。
+ * 万象工坊：笔记辅助工具（大纲提取 / 代码高亮分词 / 导出与打印 HTML）。
  *
  * 纯函数模块，不依赖 React，方便单独复用与测试。
  */
@@ -409,7 +409,7 @@ export function buildPrintableHtml(title: string, markdown: string): string {
 <h1 class="doc-title">${safeTitle}</h1>
 ${body}
 </main>
-<footer>由无限白板导出</footer>
+<footer>由万象工坊导出</footer>
 </body>
 </html>`;
 }

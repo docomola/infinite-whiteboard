@@ -1,5 +1,5 @@
 /**
- * 无限白板本地 AI 桥接服务核心（纯 Node，零第三方依赖）。
+ * 万象工坊本地 AI 桥接服务核心（纯 Node，零第三方依赖）。
  * 同时挂载到：
  *  1. Vite dev (configureServer) 与 preview (configurePreviewServer) 中间件
  *  2. 独立服务器脚本 scripts/wb-ai-server.mjs（http.createServer）

@@ -251,12 +251,12 @@ const TopBar = () => {
   // 顶栏品牌名随模式同步：白板 / 脑图 / 笔记 / AI 画板
   const brandName =
     st.mode === "mindmap"
-      ? "无限脑图"
+      ? "万象脑图"
       : st.mode === "notebook"
-      ? "无限笔记"
+      ? "万象笔记"
       : st.mode === "ai-canvas"
-      ? "无限 AI 画板"
-      : "无限白板";
+      ? "万象 AI 画板"
+      : "万象工坊";
 
   useEffect(() => {
     document.title = brandName;

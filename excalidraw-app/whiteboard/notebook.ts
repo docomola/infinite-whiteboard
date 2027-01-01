@@ -1,5 +1,5 @@
 /**
- * 无限白板 · 笔记本模式：数据模型、Markdown 解析、统计、笔记模板与 Emoji 分组。
+ * 万象工坊 · 笔记本模式：数据模型、Markdown 解析、统计、笔记模板与 Emoji 分组。
  *
  * 纯函数模块（不依赖 React / DOM），方便在组件与自动化校验里复用。
  * 一个页面的笔记数据形如 `page.notebook = { version, folders, notes, activeNoteId }`，

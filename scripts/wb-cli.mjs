@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 无限白板命令行工具（wb CLI）—— 零第三方依赖，Node 18+ 直接运行。
+ * 万象工坊命令行工具（wb CLI）—— 零第三方依赖，Node 18+ 直接运行。
  *
  * 既可由人直接在终端调用，也可供其他 AI 软件（Claude Code / Codex / Dify / 脚本）通过
  * 子进程调用生成白板图形、思维脑图与 Markdown 笔记。支持 --json 输出机器可读结果。
@@ -13,7 +13,7 @@ import { resolveBridgeConnection } from "./ai-bridge/connection.mjs";
 import { extractMermaid } from "./ai-bridge/transforms.mjs";
 
 const HELP = `
-无限白板 AI 命令行工具 (wb CLI)
+万象工坊 AI 命令行工具 (wb CLI)
 =====================================
 
 用法：node scripts/wb-cli.mjs <子命令> [参数] [通用选项]

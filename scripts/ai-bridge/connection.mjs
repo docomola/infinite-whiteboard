@@ -101,7 +101,7 @@ export async function resolveBridgeConnection(options = {}) {
   }
 
   const err = new Error(
-    `未找到正在运行的无限白板 AI 桥接服务。请先启动白板服务（vite dev / vite preview 或 scripts/wb-ai-server.mjs），或用 --url 指定地址。\n探测详情：${errors.join("；")}`,
+    `未找到正在运行的万象工坊 AI 桥接服务。请先启动白板服务（vite dev / vite preview 或 scripts/wb-ai-server.mjs），或用 --url 指定地址。\n探测详情：${errors.join("；")}`,
   );
   err.code = "BRIDGE_UNREACHABLE";
   throw err;

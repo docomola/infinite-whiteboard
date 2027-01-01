@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 无限白板 MCP Server —— stdio 传输入口（零第三方依赖，符合 MCP JSON-RPC 2.0 规范）。
+ * 万象工坊 MCP Server —— stdio 传输入口（零第三方依赖，符合 MCP JSON-RPC 2.0 规范）。
  *
  * 供 Claude Desktop / Cursor / WorkBuddy 等客户端配置为本地 MCP 子进程：
  *   { "command": "node", "args": [".../scripts/wb-mcp.mjs"], "env": { "WB_BRIDGE_URL": "http://127.0.0.1:4174" } }
@@ -124,7 +124,7 @@ async function handleLine(line) {
   const fallback = await handleMcpMessage(message, {
     callTool: async () => {
       throw new Error(
-        "未连接到无限白板本地桥接服务。请先启动白板 dev(3001) / preview(4174) 服务，或运行 node scripts/wb-ai-server.mjs 启动独立服务后重试。",
+        "未连接到万象工坊本地桥接服务。请先启动白板 dev(3001) / preview(4174) 服务，或运行 node scripts/wb-ai-server.mjs 启动独立服务后重试。",
       );
     },
   });

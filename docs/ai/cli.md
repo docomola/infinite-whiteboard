@@ -1,6 +1,6 @@
 # CLI 与本机 AI · wb 命令行与独立服务
 
-无限白板提供三个命令行脚本，全部位于 `excalidraw/scripts/`，均为 **Node.js ≥ 20 零第三方依赖**（内置 fetch / http / child_process）的可执行 `.mjs` 文件：
+万象工坊提供三个命令行脚本，全部位于 `excalidraw/scripts/`，均为 **Node.js ≥ 20 零第三方依赖**（内置 fetch / http / child_process）的可执行 `.mjs` 文件：
 
 - `scripts/wb-cli.mjs`：面向用户和其他 AI 程序的统一命令行客户端（下文简称 `wb`）。
 - `scripts/wb-mcp.mjs`：MCP stdio 桥接进程（配置方法见 `mcp.md`）。

@@ -1,5 +1,5 @@
 /**
- * 无限白板：云端文件读写（同源 REST，与部署端 nginx WebDAV 配置一致）。
+ * 万象工坊：云端文件读写（同源 REST，与部署端 nginx WebDAV 配置一致）。
  *
  * 云端把每个白板存成一个 JSON 文件：
  *   <encodeURIComponent(文件名)>.<文件 id>.json

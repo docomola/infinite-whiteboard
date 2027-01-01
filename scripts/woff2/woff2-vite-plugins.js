@@ -1,5 +1,5 @@
 // define `EXCALIDRAW_ASSET_PATH` as a SSOT
-// 定制（无限白板）：字体全部自托管在同源站点，不再把 excalidraw 官方 CDN 放在首位。
+// 定制（万象工坊）：字体全部自托管在同源站点，不再把 excalidraw 官方 CDN 放在首位。
 // 官方 CDN 上没有新增的鸿蒙黑体（HarmonyOS Sans SC）等字体，浏览器按 src 列表依次
 // 回退时会先请求 CDN 拿到 403 再回退本地，既拖慢加载又在控制台刷报错。
 const LOCAL_FONTS_BASE = "/";
@@ -61,7 +61,7 @@ module.exports.woff2BrowserPlugin = () => {
         return code.replace(
           "<!-- PLACEHOLDER:EXCALIDRAW_APP_FONTS -->",
           `<script>
-        // 定制（无限白板）：字体全部走同源根路径自托管，不请求官方 CDN
+        // 定制（万象工坊）：字体全部走同源根路径自托管，不请求官方 CDN
         window.EXCALIDRAW_ASSET_PATH = window.origin;
       </script>
 

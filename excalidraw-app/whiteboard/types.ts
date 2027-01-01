@@ -1,5 +1,5 @@
 /**
- * 无限白板：多页面文档的数据模型（仅前端使用，不依赖 Excalidraw 内部实现）。
+ * 万象工坊：多页面文档的数据模型（仅前端使用，不依赖 Excalidraw 内部实现）。
  */
 
 import type { ExcalidrawElement } from "@excalidraw/element/types";

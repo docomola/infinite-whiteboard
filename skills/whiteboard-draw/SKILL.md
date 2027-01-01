@@ -1,15 +1,15 @@
 ---
 name: whiteboard-draw
-description: 在「无限白板」（Infinite Whiteboard，定制 Excalidraw）上绘制图形、流程图、架构图、时序图、状态图、ER 图、组织结构示意图或修改画布图形时使用。支持 MCP 工具（wb_*）、wb CLI、HTTP REST 三种调用方式，强调先勘察现场、新页放置、截图视觉自检与增量修正。
+description: 在「万象工坊」（Myriad Workshop，定制 Excalidraw）上绘制图形、流程图、架构图、时序图、状态图、ER 图、组织结构示意图或修改画布图形时使用。支持 MCP 工具（wb_*）、wb CLI、HTTP REST 三种调用方式，强调先勘察现场、新页放置、截图视觉自检与增量修正。
 ---
 
-# 无限白板 · 图形绘制技能（whiteboard-draw）
+# 万象工坊 · 图形绘制技能（whiteboard-draw）
 
-把用户的自然语言需求变成无限白板画布上结构清晰、配色协调、连线绑定正确的图形，并通过截图自检保证质量。
+把用户的自然语言需求变成万象工坊画布上结构清晰、配色协调、连线绑定正确的图形，并通过截图自检保证质量。
 
 ## 前置条件与调用方式（按优先级选择）
 
-无限白板桥接服务必须正在运行（本机通常是 `http://127.0.0.1:3001` dev 或 `http://127.0.0.1:4174` preview，或独立服务 `4180`）。
+万象工坊桥接服务必须正在运行（本机通常是 `http://127.0.0.1:3001` dev 或 `http://127.0.0.1:4174` preview，或独立服务 `4180`）。
 
 按当前环境具备的能力三选一：
 
@@ -92,5 +92,5 @@ description: 在「无限白板」（Infinite Whiteboard，定制 Excalidraw）�
 ## 参考文件索引
 
 - `references/element-schema.md`：骨架元素 6 种类型全部字段、箭头 `start/end` 绑定规则、防重叠间距与调色板代码。
-- `references/mermaid-recipes.md`：流程图、时序图、状态图、ER 图、类图常用语法片段及在无限白板上的避坑点。
+- `references/mermaid-recipes.md`：流程图、时序图、状态图、ER 图、类图常用语法片段及在万象工坊上的避坑点。
 - `references/layout-style.md`：分层架构图、四象限矩阵、泳道图、卡片网格的坐标计算公式与深浅色配色模板。

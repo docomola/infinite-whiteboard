@@ -1,5 +1,5 @@
 /**
- * 无限白板：思维脑图导出（Markdown / XMind / PNG）。
+ * 万象工坊：思维脑图导出（Markdown / XMind / PNG）。
  *
  * - Markdown：按层级输出标题与缩进列表，方便贴进笔记或别的工具
  * - XMind：生成 XMind 2020+ 可直接打开的 .xmind（ZIP 内 content.json，无压缩 store 模式）
@@ -234,7 +234,7 @@ export function buildXMindBlob(data: MindMapData, sheetTitle = "画布 1"): Blob
     },
   ];
   const metadata = {
-    creator: { name: "无限白板", version: "1.0" },
+    creator: { name: "万象工坊", version: "1.0" },
     activeSheetId: "sheet-1",
   };
   const manifest = {

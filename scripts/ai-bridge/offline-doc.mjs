@@ -191,7 +191,7 @@ export class OfflineDocStore {
     const parsed = parseRemoteFileName(fileName);
     const doc = normalizeLoadedDoc(raw, parsed.name);
     if (!doc) {
-      throw new Error(`文件内容不是有效的无限白板文档：${fileName}`);
+      throw new Error(`文件内容不是有效的万象工坊文档：${fileName}`);
     }
     return { fileName, fullPath: full, doc };
   }

@@ -235,13 +235,13 @@ export function buildOpenApiSpec({ origin = "", specVersion = "3.0" } = {}) {
   const doc = {
     openapi: is31 ? "3.1.0" : "3.0.3",
     info: {
-      title: "无限白板 AI 接口",
+      title: "万象工坊 AI 接口",
       version: "1.0.0",
       description:
-        "无限白板（Excalidraw 深度定制）的 AI 桥接 REST API。可生成/修改白板图形、思维脑图与 Markdown 笔记。\n\n鉴权：除 /health 外均需请求头 `Authorization: Bearer <token>`（本机 token 自动生成在 WB_CLOUD_DIR/.wb-ai-bridge.json）。",
+        "万象工坊（Excalidraw 深度定制）的 AI 桥接 REST API。可生成/修改白板图形、思维脑图与 Markdown 笔记。\n\n鉴权：除 /health 外均需请求头 `Authorization: Bearer <token>`（本机 token 自动生成在 WB_CLOUD_DIR/.wb-ai-bridge.json）。",
     },
     servers: [{ url: serverUrl }],
-    tags: [{ name: "whiteboard-ai", description: "无限白板 AI 工具" }],
+    tags: [{ name: "whiteboard-ai", description: "万象工坊 AI 工具" }],
     paths: is31 ? paths : convertPathsTo30(paths),
     components: {
       securitySchemes: {

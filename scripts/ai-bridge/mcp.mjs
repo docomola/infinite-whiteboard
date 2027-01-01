@@ -49,9 +49,9 @@ export async function handleMcpMessage(message, ctx) {
             resources: { subscribe: false, listChanged: false },
             prompts: { listChanged: false },
           },
-          serverInfo: { name: "infinite-whiteboard", title: "无限白板", version: "1.0.0" },
+          serverInfo: { name: "infinite-whiteboard", title: "万象工坊", version: "1.0.0" },
           instructions:
-            "这是无限白板的 MCP 服务。你可以通过 wb_draw_shapes / wb_insert_mermaid 画图形，通过 wb_set_mindmap 写思维脑图，通过 wb_write_note 写 Markdown 笔记。画图前先用 wb_list_pages 看现场；画完后建议调用 wb_export_view 获取画布截图做视觉自检。",
+            "这是万象工坊的 MCP 服务。你可以通过 wb_draw_shapes / wb_insert_mermaid 画图形，通过 wb_set_mindmap 写思维脑图，通过 wb_write_note 写 Markdown 笔记。画图前先用 wb_list_pages 看现场；画完后建议调用 wb_export_view 获取画布截图做视觉自检。",
         });
       }
       case "ping":

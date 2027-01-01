@@ -142,7 +142,7 @@ const lazyChunksPlugin = (
 });
 
 /**
- * 无限白板：本地 dev / preview 时模拟云端文件接口，行为与生产 nginx 配置对齐：
+ * 万象工坊：本地 dev / preview 时模拟云端文件接口，行为与生产 nginx 配置对齐：
  *   GET    /api/files/            -> 目录索引 JSON（同 nginx autoindex_format json）
  *   GET    /api/files/<name>      -> 读取文件
  *   PUT    /api/files/<name>      -> 写入/覆盖文件
@@ -306,7 +306,7 @@ const whiteboardCloudPlugin = (): Plugin => {
 };
 
 /**
- * 无限白板 AI 桥接中间件（与 whiteboardCloudPlugin 一样同时挂在 dev 与 preview 上）：
+ * 万象工坊 AI 桥接中间件（与 whiteboardCloudPlugin 一样同时挂在 dev 与 preview 上）：
  *  - /api/ai/v1/*（REST、OpenAPI、SSE 实时命令下发、模型代理、离线文件写入）
  *  - /api/ai/mcp（Streamable HTTP MCP Server）
  * 桥接核心位于 ../scripts/ai-bridge/index.mjs，供 CLI、MCP stdio 与独立服务器脚本复用。
@@ -592,10 +592,10 @@ export default defineConfig(({ mode }) => {
         },
         manifest: {
           lang: "zh-CN",
-          short_name: "无限白板",
-          name: "无限白板",
+          short_name: "万象工坊",
+          name: "万象工坊",
           description:
-            "无限白板是一款手绘风格的中文协作白板工具，支持无限画布、多页面与云端保存。",
+            "万象工坊是一款手绘风格的中文创作工作台：集白板、思维脑图、笔记与 AI 画板于一体，支持无限画布、多页面与云端保存。",
           icons: [
             {
               src: "android-chrome-192x192.png",

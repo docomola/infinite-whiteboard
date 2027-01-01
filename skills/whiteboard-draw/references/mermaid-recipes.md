@@ -1,6 +1,6 @@
 # Mermaid 配方与避坑指南（whiteboard-draw 参考）
 
-无限白板通过 `@excalidraw/mermaid-to-excalidraw` 将 Mermaid 渲染为 Excalidraw 骨架元素（再转为正式可编辑元素）。渲染结果是真正的矩形/菱形/椭圆/箭头元素，不是一张死图片，用户可以继续拖动编辑。
+万象工坊通过 `@excalidraw/mermaid-to-excalidraw` 将 Mermaid 渲染为 Excalidraw 骨架元素（再转为正式可编辑元素）。渲染结果是真正的矩形/菱形/椭圆/箭头元素，不是一张死图片，用户可以继续拖动编辑。
 
 ## 基本使用方式
 

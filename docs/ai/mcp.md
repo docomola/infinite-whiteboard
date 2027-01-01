@@ -1,6 +1,6 @@
 # MCP 服务 · 对接其他 AI Agent
 
-无限白板提供标准 Model Context Protocol（MCP）服务端，支持 **stdio（本地子进程）** 与 **Streamable HTTP（远程 HTTP）** 两种传输方式，无需安装 `@modelcontextprotocol/sdk`（协议处理器为零依赖原生实现）。
+万象工坊提供标准 Model Context Protocol（MCP）服务端，支持 **stdio（本地子进程）** 与 **Streamable HTTP（远程 HTTP）** 两种传输方式，无需安装 `@modelcontextprotocol/sdk`（协议处理器为零依赖原生实现）。
 
 - 协议版本：默认 `2025-06-18`，自动兼容 `2025-03-26`、`2024-11-05`。
 - 服务能力声明（Capabilities）：`tools`、`prompts`、`resources`（`listChanged: false`）。
@@ -14,7 +14,7 @@
 - stdin 按换行分隔读取 JSON-RPC 消息（`Content-Length` 头格式不支持，主流新版客户端均使用换行 JSON）；stdout **只输出协议 JSON**，所有诊断日志输出到 stderr。
 - `initialize`、`ping`、`tools/list`、`resources/list`、`prompts/list` 等请求在本地即时响应。
 - `tools/call` 与 `resources/read` 自动发现并转发到本机正在运行的白板桥接服务（HTTP），因此**请先启动白板**（vite dev / vite preview / `wb-ai-server.mjs`）。
-- 如果桥接服务临时未启动，stdio 进程不会崩溃退出：仍能正常响应 `initialize` 和 `tools/list`，调用具体工具时返回 `isError: true` 与「请先启动无限白板服务」的可读提示，方便 Agent 理解原因。若启动时连不上但运行中桥接恢复了，后续调用也会自动重连（失败后会重新解析连接地址并重试一次）。
+- 如果桥接服务临时未启动，stdio 进程不会崩溃退出：仍能正常响应 `initialize` 和 `tools/list`，调用具体工具时返回 `isError: true` 与「请先启动万象工坊服务」的可读提示，方便 Agent 理解原因。若启动时连不上但运行中桥接恢复了，后续调用也会自动重连（失败后会重新解析连接地址并重试一次）。
 
 ### 客户端配置示例
 
